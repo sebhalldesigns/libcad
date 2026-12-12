@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1179,75 +1180,6 @@ SmDisplayList * SmSrfInVolume::Draw
 } // end SmSrfInVolume::Draw
 
 // Unused function for now
-#if 0
-/*******************************************************************//**
-PURPOSE:  Create and display a UV Line projected through a surface
-          and then projected through a volume
-
-NOTES: When crUVStart and crUVEnd are lined up horizontally or
-  vertically, an isoParameter surface is built, displayed, and deleted.
-  Else, a SmSrfOnSurf is built and displayed.
-***********************************************************************/
-static SmStatus sm_DrawSrfInVolumeUVCurve
-  (const SmDisplayParameters & crDisp,        // in : Current display parameters
-   const SmSurface           * pSurface,      // in : target surface
-   SmBoolean                   bInParamSpace, // in : TRUE = Surface in Volume's ParamSpace, FALSE=Surface in InSpace
-   const SmVolume            * pVolume,       // in : compounding volume
-   const SmPoint2d           & crUVStart,     // in : Curve start point
-   const SmPoint2d           & crUVEnd,       // in : if Curve end point.x == startPoint.x draw SM_SP_U IsoParam
-                                              //         else draw SM_SP_V IsoParam
-   const SmExtent2d          * pOptDomain,    // in : domain limit for UVTrimCurves
-                                              //      NULL = use Surface->NaturalUVDomain
-   SmGfxArraySet             * pOptGfxSet)    // i/o: used for OpenGL ES 2.0. When given output GfxVertexArrays not GL calls.
-                                              //      NULL to ignore, default:[NULL]
-{
-  SmContext sContext ;
-  const SmContext *cpContext = pSurface->GetContext() ? pSurface->GetContext() : &sContext ;
-
-  //      SmContext sContext ;
-  //      const SmContext *pContext = pSurface->GetContext() ? pSurface->GetContext() : &sContext ;
-
-  SmBSplineCurve *pBSC = NULL ;
-
-  // constant u isoparameter curve
-  if (SM_ARE_SAME(crUVStart.x, crUVEnd.x))
-    {
-      SER(pSurface->CreateIsoParametricCurve(*cpContext, SM_SP_U,
-                                              crUVStart.x, 0.0, 
-                                              pBSC, pOptDomain ));
-
-      SmCrvInVolume sCrvInVolume(*pBSC, bInParamSpace, (SmVolume &)*pVolume, 0, 1) ;
-      sCrvInVolume.Draw(FALSE, FALSE, NULL, pOptGfxSet) ;
-    }
-
-  // constant v isoparameter curve
-  else if(SM_ARE_SAME(crUVStart.y, crUVEnd.y))
-    {
-      SER(pSurface->CreateIsoParametricCurve(*cpContext, SM_SP_V,
-                                              crUVStart.y, 0.0, 
-                                              pBSC, pOptDomain ));
-
-      SmCrvInVolume sCrvInVolume(*pBSC, bInParamSpace, (SmVolume &)*pVolume, 0, 1) ;
-      sCrvInVolume.Draw(FALSE, FALSE, NULL, pOptGfxSet) ;
-    }
-
-  else // a parametric line
-    {
-      SmVector3d    sVec(crUVEnd - crUVStart) ;
-      SmLine        sLine(SmPoint3d(crUVStart),
-                          SmVector3d(crUVEnd - crUVStart),
-                          SmExtent1d(0,1),
-                          2) ;
-      SmCrvOnSurf   sProjCrv    (sLine, *(SmSurface *)pSurface) ;
-      SmCrvInVolume sCrvInVolume(*pBSC, bInParamSpace, (SmVolume &)*pVolume, 0, 0) ;
-      sCrvInVolume.Draw(FALSE, FALSE, NULL, pOptGfxSet) ;
-    }
-
-  // all done
-  return SM_SUCCESS;
-
-} // end static SmStatus sm_DrawSrfInVolumeUVCurve
-#endif
 
 /*******************************************************************//**
 PURPOSE: Add SmSrfInVolume Surface graphics to new DisplayList added to

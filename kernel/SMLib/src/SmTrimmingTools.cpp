@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -715,39 +716,6 @@ SmStatus SmTrimmingTools::RedropUVTrimCurves
 
 } // end SmTrimmingTools::RedropUVTrimCurves
 
-#if 0 // UNUSED 
-/*******************************************************************//**
-PURPOSE: Get the vertexuse use associated with a vertexuse.
-
-NOTES:
-***********************************************************************/
-static SmVertexuse *GetVertexuseOfFace
-  (SmVertex const *vertex,
-   const SmFace *pFace)
-{
-    SmVertexuse *pRet = NULL;
-
-    if(pFace == NULL )
-        return pRet;
-
-    SmVertexuse *pData[32];
-    SmTArray<SmVertexuse*> sVertexuses(32,pData);
-
-    vertex->GetVertexuses (sVertexuses);
-    ULONG ii;
-    for(ii=0; ii < sVertexuses.GetSize(); ii++ )
-    {
-        SmVertexuse *pEU = sVertexuses[ii];
-        if(pFace == pEU->GetFaceuse()->GetFace () )
-        {
-            pRet = pEU;
-            break;
-        }
-    }
-    return pRet;
-
-} // end GetVertexuseOfFace
-#endif
 
 /*******************************************************************//**
 PURPOSE: Split the targetFace with all Face->Surface->SeamCurves.

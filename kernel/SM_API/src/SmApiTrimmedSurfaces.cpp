@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -272,8 +273,6 @@ SmBoolean bDebugMe = FALSE ;
 #endif
 
 
-#if 0
-#endif
 
     return( SM_SUCCESS );
 } // SmApiCreatePlanarFaces

@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1428,17 +1429,6 @@ gw_FLAG sm_SurfaceGetENet( gw_SURFACE *sur, gw_INDEX ku, gw_INDEX lu, gw_INDEX k
   P = ntl->P;
   if( P EQ NULL )  return(1);
 
-#if 0
-  for( i=ku; i<=lu; i++ )
-  {
-    Pw2 = Pw[i];
-    P2 = P[i-ku];
-    for( j=kv; j<=lv; j++ )
-    {
-      TO_EUCLID(Pw2[j],P2[j-kv]);
-    }
-  }
-#endif
 
   for( i=ku; i<=lu; i++ )
   {

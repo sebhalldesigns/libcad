@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2773,26 +2774,6 @@ static ULONG lDebugCount = 0 ;
   else                  { rpNewSurface = pNewSurface;
                         }
 
-#if 0
-  double dAngleTol = 20.0 * SM_PI / 180.0;
-  SmBoolean bUseSurfaceEdges[2];
-  bUseSurfaceEdges[0] = bUseSurfaceEdges[1] = FALSE;
-  SmExtent2d sUVDomain = rpNewSurface->GetNaturalUVDomain();
-  SER(rpNewSurface->GlobalSurfaceIntersect(crContext,
-                                           sUVDomain,
-                                           *rpNewSurface,
-                                           sUVDomain,
-                                           bUseSurfaceEdges,
-                                           SM_CAST_APPROXTOL3D_PTR(&m_dThisApproxTol3d),
-                                           &dAngleTol,
-                                           &rSelfIntersections.m_v3DCurves,
-                                           SM_REINTERPRET_CAST(SmTArray<SmCurve*> *,
-                                           &rSelfIntersections.m_vUVCurves1),
-                                           SM_REINTERPRET_CAST(SmTArray<SmCurve*> *,
-                                           &rSelfIntersections.m_vUVCurves2),
-                                           &rSelfIntersections.m_vCurveTypes,
-                                           &rSelfIntersections.m_vDeviations));
-#endif // 0
 
   // all done
   return SM_SUCCESS;

@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -87,21 +88,6 @@ SmStatus SmIntegrator::IntegrateIt
         rdResult = 0;
         return SM_SUCCESS;
     }
-#if 0
-    m_dS = 0.0;
-    m_dA = dA;
-    m_dB = dB;
-
-    m_eIntegAlgorithm = eIntegAlgorithm;
-    m_dDesiredAccuracy = dDesiredAccuracy;
-    if (eIntegAlgorithm == SM_IA_SIMPSONS) {
-        SER(QSimpsons(rdResult));
-    }
-    else if (eIntegAlgorithm == SM_IA_ROMBERG) {
-        SER(QRomberg(rdResult));
-    }
-    else { SER(SM_ERR); }
-#endif
 //#if 0
     const SmODEEval sEval(m_crFunctionEvaluator);
     // Try the ODE Integrator

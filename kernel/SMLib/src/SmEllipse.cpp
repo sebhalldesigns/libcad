@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2435,9 +2436,6 @@ SmStatus SmEllipse::DropPointFast                  // rtn: SM_SUCCESS=case suppo
   SmSolutionArray       & rSolutions)              // out: array of problem solutions reported as Curve parameter values 
  const        
 {
-#if 0
-  return SM_ERR; // Don't do dropping on ellipse - sometimes produces errors.
-#else
 #ifdef SM_DEBUG_CODE
 SmBoolean bDebugMe = FALSE;
   if (bDebugMe) 
@@ -2634,7 +2632,6 @@ SmBoolean bDebugMe2 = FALSE;
     }
 
   return SM_SUCCESS;
-#endif 
 
 } // end SmEllipse::DropPointFast
 

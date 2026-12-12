@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -607,36 +608,6 @@ SmBoolean bDebugMe2=FALSE;
     // Handle special case of two hyperbolas which have coincident 
     // origins and have a 90 degree difference in their orientation
     // We need to look for intersections along the axes.
-#if 0
-    if ( sTmpConic.m_eConicType == SM_CT_HYPERBOLA && 
-         m_eConicType           == SM_CT_HYPERBOLA &&
-         smos_Fabs(smos_Fabs(sTmpConic.m_dThetaRad)-SM_PI/2.0) < SM_EFF_ZERO_SQRT) 
-      {
-        SmPoint3d sPnt1, sPnt2;
-        SmExtent1d sIvl1 = GetNaturalInterval();
-        SmExtent1d sIvl2 = GetNaturalInterval();
-        double dT1 = sIvl1.GetMin();
-        double dT2 = sIvl2.GetMax();
-        if (sTmpConic.m_dThetaRad < 0.0) 
-          {  // 90 degree clockwise rotation
-            dT1 = sIvl1.GetMax();
-            dT2 = sIvl2.GetMin();
-          }
-        SER(EvaluatePoint(dT1,sPnt1));
-        SER(crOtherConic.EvaluatePoint(dT2,sPnt2));
-        double dScale = dDistanceTolerance * (1.0 + sPnt1.GetMaxDimension());
-        double dDist = sPnt1.DistanceBetween(sPnt2);
-        if (dDist < dScale) 
-          {
-            SmSolution sSol;
-            sSol.m_vStart[0] = dT1;
-            sSol.m_vStart[1] = dT2;
-            sSol.m_vStart.m_dSolutionValue = dDist;
-            rSolutions.Add(sSol);
-            return SM_SUCCESS;
-          }
-      }
-#endif // if 0 unused code
 
     SER(sTmpConic.ComputeImplicitEquation(adCoeff));
     SmTArray<double> sTsectParams;

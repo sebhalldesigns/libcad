@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -4000,39 +4001,6 @@ SmBoolean sm_IsInteriorPoint
 
 } // end sm_IsInteriorPoint
 
-#if 0
-/*******************************************************************//**
-PURPOSE:
-
-NOTES: UNUSED
-***********************************************************************/
-static void sm_FindMyNeighbors
-  (gw_SURFACE *pSur,
-   ULONG lUIndex, ULONG lVIndex,
-   ULONG lUIndices[4],
-   ULONG lVIndices[4],
-   ULONG & rlNumNeighbors)
-{
-    rlNumNeighbors = 0;
-    if (lUIndex > 0) {
-        lUIndices[rlNumNeighbors] = lUIndex - 1;
-        lVIndices[rlNumNeighbors++] = lVIndex;
-    }
-    if (lUIndex < (ULONG)pSur->net->n) {
-        lUIndices[rlNumNeighbors] = lUIndex + 1;
-        lVIndices[rlNumNeighbors++] = lVIndex;
-    }
-    if (lVIndex > 0) {
-        lVIndices[rlNumNeighbors] = lVIndex - 1;
-        lUIndices[rlNumNeighbors++] = lUIndex;
-    }
-    if (lVIndex < (ULONG)pSur->net->m) {
-        lVIndices[rlNumNeighbors] = lVIndex + 1;
-        lUIndices[rlNumNeighbors++] = lUIndex;
-    }
-
-} // end sm_FindMyNeighbors
-#endif
 
 // Note: currently not used.
 //*******************************************************************//**

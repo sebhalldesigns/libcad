@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -4395,13 +4396,6 @@ NL_FLAG N_PntCrvFitError( NL_POINT *P, NL_INDEX m, NL_CURVE *cur, NL_REAL *Tdist
         Q0 = P[i];
 
 /* find closest point Q,u1 on curve to P iterating from u0 */
-#if 0
-
-        error = N_CrvClosestPt( cur, Q0, u0, Tol, toc, &u1, &Q1 );
-
-        if( error )
-            NL_OUT;
-#else
 
         N_crvJetSetParam( &xPOC, u0 );
         ok = N_crvJetRelax( &xPOC, &Q0, &crvData, &localStacks );
@@ -4412,7 +4406,6 @@ NL_FLAG N_PntCrvFitError( NL_POINT *P, NL_INDEX m, NL_CURVE *cur, NL_REAL *Tdist
         u1 = xPOC.param;
         N_crvJetPosCopy( &xPOC, &Q1 );
 
-#endif
 
         Tdsq = (Q0.x - Q1.x) * (Q0.x - Q1.x) + (Q0.y - Q1.y) * (Q0.y - Q1.y);
 

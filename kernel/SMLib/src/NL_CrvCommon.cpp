@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -182,17 +183,6 @@ NL_FLAG N_CreateQuadraticArcTol( NL_POINT C, NL_VECTOR X, NL_VECTOR Y, NL_REAL r
         N_Weight( P1, w1, &Pw[j + 1] );
         N_Weight( P2, 1.0, &Pw[j + 2] );
 
-#if 0
-        /* check made in SMLib version not made here */
-        /* If have complete circle match end points */
-        /* if (i == narcs && angle > 2.0*NL_PI - 1.0e-8 && theta > 359.9) */
-
-        if( i == narcs && theta > 359.9 )
-        {
-            N_Weight( PStart, 1.0, &Pw[j + 2] );
-        }
-
-#endif
 
         if( i LT narcs )
         {

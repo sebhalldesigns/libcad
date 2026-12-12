@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -129,13 +130,6 @@ void smgfx_OutputPoint
       return ; 
     }
 
-#if SM_GRAPHICS_CALLBACKS
-  if(DrawPointCallBack)
-  { // Call user callback function
-    (*DrawPointCallBack) (dX, dY, dZ, pOptGfxSet);
-    return;
-  }
-#endif // SM_GRAPHICS_CALLBACKS
 
 }
 
@@ -453,13 +447,6 @@ void smgfx_OutputLine
                                        //      NULL to ignore. default:[NULL]                                         
 
 {
-#if SM_GRAPHICS_CALLBACKS
-  if(DrawLineCallBack)
-  { // Call user callback function
-    (*DrawLineCallBack) (dX1, dY1, dZ1, dX2, dY2, dZ2, pOptGfxSet);
-    return;
-  }
-#endif // SM_GRAPHICS_CALLBACKS
 
   double dPnts[6];
   dPnts[0] = dX1;    
@@ -502,13 +489,6 @@ void smgfx_OutputPolyline
       return ; 
     }
 
-#if SM_GRAPHICS_CALLBACKS
-  if (DrawPolyLineCallBack) 
-    { // Call user callback function
-      (*DrawPolyLineCallBack) (pts, npts, pOptGfxSet);
-      return ;
-    }
-#endif // SM_GRAPHICS_CALLBACKS
 
 
 } // end smgfx_OutputPolyline
@@ -551,23 +531,6 @@ void smgfx_OutputComb
       return ; 
     }
   
-#if SM_GRAPHICS_CALLBACKS
-  if (DrawPolyLineCallBack) 
-    { // Call user callback function
-      double dTine[6] ;
-      for(iv=0;iv<icnt;iv+=lVecStrideInDoubles, ib+=lBasePtStrideInDoubles)
-        {
-         dTine[0] = basePts[ib] ; 
-         dTine[1] = basePts[ib+1] ;
-         dTine[2] = basePts[ib+2] ;
-         dTine[3] = basePts[ib]   + dScale * vecs[iv] ;  
-         dTine[4] = basePts[ib+1] + dScale * vecs[iv+1] ;
-         dTine[5] = basePts[ib+2] + dScale * vecs[iv+2] ;
-         (*DrawPolyLineCallBack) (dTine, 2, pOptGfxSet);
-        }
-      return ;
-    }
-#endif // SM_GRAPHICS_CALLBACKS
 
 
 } // end smgfx_OutputComb

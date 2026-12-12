@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -19546,40 +19547,6 @@ NL_VOID ST_CalcCPtsCircle
            for(ii=0;ii<=knu->m;ii++) { knu->U[ii] = scl * knu->U[ii] + off ; }
        }
    
-#if 0
-     /* with change to curves - map[ii] = ii = cind[ii] NO NEED FOR THEM ANY LONGER */
-     { /* scope to remove */
-         /* Allocate memory for the index map */
-         map = N_AllocInt1dArray( n, &SL );
-    
-         if( map EQ NULL )
-             NL_QUIT;
-    
-         cind = N_AllocInt1dArray( n, 1, &SL );
-    
-         if( cind EQ NULL )
-             NL_QUIT;
-    
-         /* Define the map from Sw(i,j) to svd_a's column index                           */
-         /* map[n+1]             = global index for every output surface control point    */
-         /* glo_cind = cind[nuk+1] = Control Point ii indices for every global index   */
-         /*     cind[kk] = ii the control point's ii index for global index kk            */
-         /* gwc note: these maps could be replaced by indexing functions as                    */
-         /*   map[ii][jj] = (jj*(n+1))+ii ;                                                    */
-         /*   cind[kk][0] =  kk-((kk%(n+1))*n+1)                                               */
-         /*   cind[kk][1] =  kk%(n+1)                                                          */
-    
-         nuk = -1; /* nuk+1 unknowns */
-    
-         for ( ii = 0; ii <= n; ii++ )
-         {
-             nuk += 1;
-             map[ii] = nuk;
-    
-             cind[nuk] = jj;
-         }
-     } /* end scope to remove */
-#endif
 
        Allocate memory for the right hand side and solution vector
    

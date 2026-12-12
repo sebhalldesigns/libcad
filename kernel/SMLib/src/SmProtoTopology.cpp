@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -4455,61 +4456,6 @@ SmStatus SmProtoTopologyManager::RemoveProtoEdge( SmProtoEdge * pPE )
 // -------------------------------------
 // THIS IS CURRENTLY UNUSED
 // -------------------------------------
-#if 0
-/*******************************************************************//**
-PURPOSE: static helper: is a given CurveInterval partially coincident with an SmEdge or SmFace?
-
-USAGE NOTES---- 
-   Partially coincident means that the Mid is on an SmEdge or SmFace, and the Start or End
-   is on the same entity.
-***********************************************************************/
-static SmBoolean sm_IsPartiallyCoincident( const SmCurveInterval &crCI, // in: 
-                                           SmBoolean &rbIsCoincStart,   // out:
-                                           SmBoolean &rbIsCoincEnd,     // out:
-                                           SmEdge *& pOnEdge,           // out:
-                                           SmFace *& pOnFace )          // out:
-{
-  // Init outputs.
-  rbIsCoincStart = rbIsCoincEnd = FALSE;
-  pOnEdge = NULL;
-  pOnFace = NULL;
-
-  // Check coinc Edge.
-  pOnEdge = crCI.m_vMid.GetEdgeObject();
-
-  if(pOnEdge != NULL )
-  {
-      if(crCI.m_vStart.GetEdgeObject() == pOnEdge )
-        { rbIsCoincStart = TRUE; }
-
-      if(crCI.m_vEnd.GetEdgeObject()   == pOnEdge )
-        { rbIsCoincEnd   = TRUE; }
-  }
-  if(rbIsCoincStart || rbIsCoincEnd )
-    { return TRUE; }
-
-  pOnEdge = NULL;
-
-  // Now check Face.
-  pOnFace = crCI.m_vMid.GetFaceObject();
-  rbIsCoincStart = rbIsCoincEnd = FALSE;
-
-  if(pOnFace != NULL )
-  {
-      if(crCI.m_vStart.GetFaceObject() == pOnFace )
-        { rbIsCoincStart = TRUE; }
-
-      if(crCI.m_vEnd.GetFaceObject()   == pOnFace )
-        { rbIsCoincEnd   = TRUE; }
-  }
-  if(rbIsCoincStart || rbIsCoincEnd )
-    { return TRUE; }
-  
-  pOnFace = NULL;
-  return FALSE;
-
-} // end sm_IsPartiallyCoincident
-#endif
 
 /*******************************************************************//**
 PURPOSE: static helper: Is a curve parameter inside of the TgtCrv->Interval, 

@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -21,48 +22,6 @@
 #include <SmSurfaceCache.h>
 #endif
 
-#if 0
-/*******************************************************************//**
-PURPOSE: This object is the cache object which contains a composite
-    curve region cache.  It is used to speed up operations on the 
-    composite curve region such as intersection and point classification.
-
-NOTES: 
-***********************************************************************/
-class SM_EXPORT SmCCRegionCache : public SmSurfaceCache
-{
-    friend class SmTree;
-private:
-    SmCompositeCurveRegion * m_pCCRegion;
-
-public:
-//    SmCCRegionCache(const SmFace * cpFace,
-//                    double dChordHeightTolerance = 0.0,
-//                    double dAngleTolDeg = 0.0,
-//                    double dAspectRatio3D = 0.0,
-//                    double dMaxSideLength3D = 0.0,
-//                    double dMinSideLength3D = 0.0,
-//                    double dMinSideLengthRatioUV = 0.001);
-//
-//    virtual ~SmCCRegionCache();
-
-//    virtual SmStatus PointTest(const SmPoint2d & crUVPoint, SmBoolean & rbPointIsOk) const;
-
-//    virtual SmStatus BuildTree();
-
-//    SmStatus ImplantSegment(ULONG lSegment,
-//                            SmBoolean bDoSubdivision,
-//                            SmExtent2d & rFaceDomain);
-
-//    SmStatus ImplantCorner(ULONG lSegment, SmExtent2d & rFaceDomain);
-
-    virtual void Draw(SmBoolean bDrawTree=FALSE) const;
-
-    // Define  GetType(), IsKindOf(), and virtual Dump() (Dump needs local implementation)
-    SM_COMMON(SmCCRegionCache,SmSurfaceCache,SmCCRegionCache_TYPE);
-} ; // end class SmCCRegionCache
-
-#endif // #0
 
 /*******************************************************************//**
 PURPOSE: This object is an attribute which will contain information

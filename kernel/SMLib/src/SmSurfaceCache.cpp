@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -42,27 +43,6 @@
 
 #endif
 
-#if 0
-/********************************************************************
-PURPOSE:
-
-NOTES: UNUSED
-*********************************************************************/
-static const SmSurface & sm_GetOriginalSurface
-  (const SmTreeNode & crSurfaceNode)
-{
-    SmTree *pTree = crSurfaceNode.m_pTree;
-    if (!pTree->GetOwner()->IsKindOf(SmSurfaceCache_TYPE)) {
-        SE(SM_ERR);  // should never happen
-    }
-    SmSurfaceCache *pSC = (SmSurfaceCache*)pTree->GetOwner();
-    if (pSC == NULL) {
-        SE(SM_ERR); // should never happen
-    }
-    return pSC->GetSurface();
-
-} // end sm_GetOriginalSurface
-#endif
 
 // Implementation of the member functions of SmPatchBoundaryBoundingPlanes
 

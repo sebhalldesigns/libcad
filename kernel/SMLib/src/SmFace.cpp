@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -13420,45 +13421,6 @@ SmStatus SmFace::SectorClassifyCurveOn
       //   and save minDistance between all 3 sample points
       if (lCount > 0)
         {
-#if 0   // to avoid comment problems with Linux compiler
-          // Use a different way to create the vectors.
-          // let all tangent vectors be computed by vectors from
-          // curve offset values to the EU1 FirstPoint location.
-          // This works for cases where the curves don't start at the same point.
-          /*
-           *                  ^                               ^
-           *       *         / EU1                 *         / EU1
-           *        \       /                       \       @
-           *         \     /                         \     %
-           *        *=#===#=========> Curve         +=#===%===@======> Curve
-           *           \ /                             \ %  %
-           *            #                               % %
-           *           / \                             %%\
-           *          *   \                           *   \
-           *               \ EU2                        %  \ EU2
-           *                \                             % \
-           *                 \                               @
-           *                  \                               \
-           *                   v                               v
-           *    SAMPLE END_POINT TOLERANCE CASE     Common EU1 EndPoint Tangent Computations
-           */
-          //   * = EndPoint
-          //   @ = Curve OffsetDistance Sample Points
-          //   # = intersections due to endPoint tolerance
-          //   /,=,\ = actual curve shapes
-          //   % = finiteDifference tangents
-          //
-          // note: sFirstPnt1 is a point on EU1 not EU2 or Curve.  This forces
-          //       the tangent vectors to be treated as if they all originated from
-          //       the same point.  This approximation for EU2 becomes
-          //       valid when the distance between sPnt2 and sFirstPnt1 is
-          //       large compared to the distance between sFirstPnt1 and sFirstPnt2
-          //       where it is assumed the evaluation points are some distance
-          //       beyond any intersections caused by tolerance errors between
-          //       curve endPoints.  This helps to clean up curves with
-          //       curvature and tolerances, straight lines (as shown in above graphics)
-          //       will always have the same classification
-#endif
           // get EU1 tangent   = sPnt1      - sFirstPnt1
           // get EU2 tangent   = sPnt2      - sFirstPnt1
           // get Curve tangent = CurvePoint - sFirstPnt1

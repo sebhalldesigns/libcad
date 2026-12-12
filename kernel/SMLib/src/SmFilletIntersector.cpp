@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -194,30 +195,10 @@ SmStatus SmFilletIntersector::TestSpanAccuracy
 
     SER(sMap0.Evaluate(sMap0.GetNaturalInterval().GetMin(),1,TRUE,sPV0));
     SER(sMap0.Evaluate(sMap0.GetNaturalInterval().GetMax(),1,TRUE,sPV1));
-#if 0
-    if (bAdjustDerivatives) {
-        SmPoint3d sPV0_A[2], sPV1_A[2];
-        SmExtent1d sIvl = sMap0.GetNaturalInterval();
-        SER(sMap0.Evaluate(sIvl.Evaluate(0.001),1,TRUE,sPV0_A));
-        SER(sMap0.Evaluate(sIvl.Evaluate(0.999),1,TRUE,sPV1_A));
-        sPV0[1] = sPV0_A[1];
-        sPV1[1] = sPV1_A[1];
-    }
-#endif
     SmHermiteCurve s3DCrv0(sPV0[0],sPV0[1],sPV1[0],sPV1[1]);
     s3DCrv0.SetContext(NULL);
     SER(sMap1.Evaluate(sMap1.GetNaturalInterval().GetMin(),1,TRUE,sPV0));
     SER(sMap1.Evaluate(sMap1.GetNaturalInterval().GetMax(),1,TRUE,sPV1));
-#if 0
-    if (bAdjustDerivatives) {
-        SmPoint3d sPV0_A[2], sPV1_A[2];
-        SmExtent1d sIvl = sMap1.GetNaturalInterval();
-        SER(sMap1.Evaluate(sIvl.Evaluate(0.001),1,TRUE,sPV0_A));
-        SER(sMap1.Evaluate(sIvl.Evaluate(0.999),1,TRUE,sPV1_A));
-        sPV0[1] = sPV0_A[1];
-        sPV1[1] = sPV1_A[1];
-    }
-#endif
 
     SmHermiteCurve s3DCrv1(sPV0[0],sPV0[1],sPV1[0],sPV1[1]);
     s3DCrv1.SetContext(NULL);

@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2197,41 +2198,6 @@ static ULONG     lDebugCount = 0 ;
   if (pOtherEdge) { SER(sm_SetEdgeClass(sClass2,pOtherEdge)); }
   else            { SER(pOtherFace->LineSegOnClassify(TRUE,sClass2)); }
     
-#if 0            
-  double dNewTol = dTolerance;
-  SmPoint3d sNewLinePnt;
-  SmVector3d sNewLineVec;
-  SmBoolean bCreateNewLine = FALSE;
-  //        SER(sClass1.TestForPartialCoincidentEdges(sClass2,dNewTol,
-  //            bCreateNewLine,sNewLinePnt,sNewLineVec));
-  //        if (dNewTol < 0.0) SER(SM_ERR);
-  if (bCreateNewLine) {
-      SmLineSegClassification sNewClass1(sNewLinePnt,sNewLineVec,dNewTol);
-      SER(pFace->LineSegOnClassify(TRUE,sNewClass1));
-        
-      SmLineSegClassification sNewClass2(sNewLinePnt,sNewLineVec,dNewTol);
-      SER(pOtherFace->LineSegOnClassify(TRUE,sNewClass2));
-        
-      SER(MergeLineSegClasses(sNewClass1,sNewClass2,rbDeletedTopology));
-      // We still have some 3D curve left over Classify again 
-      SmLineSegClassification sClass12(p3DCurve,dCurveTolerance);
-      if (pBrepEdge) {
-          SER(sm_SetEdgeClass(sClass12,pBrepEdge));
-      }
-      else {
-          SER(pFace->LineSegOnClassify(TRUE,sClass12));
-      }
-      SmLineSegClassification sClass22(p3DCurve,,dCurveTolerance);
-      if (pOtherEdge) {
-          SER(sm_SetEdgeClass(sClass22,pOtherEdge));
-      }
-      else {
-          SER(pOtherFace->LineSegOnClassify(TRUE,sClass22));
-      }
-      SER(MergeLineSegClasses(sClass12,sClass22,FALSE,rbDeletedTopology));
-      return SM_SUCCESS;
-  }
-#endif // 0
     
 #ifdef SM_DEBUG_CODE
 SmBoolean bDebugMe3 = FALSE;
@@ -2677,139 +2643,6 @@ PURPOSE: Relate these two topology objects.
 
 NOTES: 
 ***********************************************************************/
-#if 0
-SmStatus SmPolyIntersector::Relate(SmObject *pBrepTopo, 
-                                   SmObject *pOtherTopo)
-{
-
-NOTE: ifdef-ed out version: the only difference is that here,
-in case of a conflict (already mated to a different entity),
-for PolyVertices and PolyEdges only, that pre-existing relation
-is removed and replaced with the requested one.
-
-    SmObject *pOth = GetOtherMate(pBrepTopo); // m_pBToO
-    if (pBrepTopo->IsKindOf(SmPolyFace_TYPE) &&
-        pOth && pOth != pOtherTopo) {
-        return SM_ERR;
-    }
-    SmObject *pBrp = GetBrepMate(pOtherTopo);  // m_pOToB
-    if (pOtherTopo->IsKindOf(SmPolyFace_TYPE) &&
-        pBrp && pBrp != pBrepTopo) {
-        return SM_ERR;
-    }
-
-    if (pBrepTopo->IsKindOf(SmPolyVertex_TYPE)) {
-        SmPolyVertex *pV1 = SM_CAST_PTR(SmPolyVertex,pBrepTopo); NER(pV1);
-        SmPolyVertex *pV2 = SM_CAST_PTR(SmPolyVertex,pOtherTopo); NER(pV2);
-        SmPolyVertex *pOtherV = (SmPolyVertex*)GetOtherMate(pV1); // m_pBToO
-        if (pOtherV) {
-            if (pOtherV != pV2) {
-                RemoveRelationship(pV1,pOtherV);
-                SE(SM_ERR);
-            }
-        }
-        SmPolyVertex *pV = (SmPolyVertex*)GetBrepMate(pV2); // m_pOToB
-        if (pV) {
-            if (pV != pV1) {
-                RemoveRelationship(pV,pV2);
-                SE(SM_ERR);
-            }
-        }
-        if (pV1->GetTolerance() < pV2->GetTolerance()) { pV1->SetTolerance(pV2->GetTolerance());}
-        if (pV2->GetTolerance() < pV1->GetTolerance()) { pV2->SetTolerance(pV1->GetTolerance());}
-    }
-
-    if (pBrepTopo->IsKindOf(SmPolyEdge_TYPE)) {
-        SmPolyEdge *pE1 = SM_CAST_PTR(SmPolyEdge,pBrepTopo); NER(pE1);
-        SmPolyEdge *pE2 = SM_CAST_PTR(SmPolyEdge,pOtherTopo); NER(pE2);
-#ifdef SM_DEBUG_CODE
-SmBoolean bDebugMe1 = FALSE;
-        if (bDebugMe1) {
-            pE1->Dump();
-            pE2->Dump();
-            smgfx_ChangeLook();
-            smgfx_SetLook( 3,5, 0,1,0 ); pE1->Draw(); sm_GraphicsLoop();
-            smgfx_SetLook( 4,6, 1,0,1 ); pE2->Draw(); sm_GraphicsLoop();
-            sm_GraphicsLoop();
-        }
-#endif
-        // See if they have been already related
-        SmPolyEdge *pE = pE1;
-        SmPolyEdge *pOtherE = (SmPolyEdge*)GetOtherMate(pE); // m_pBToO
-        if (!pOtherE) {
-            pE = pE->GetRadial();
-            pOtherE = (SmPolyEdge*)GetOtherMate(pE); // m_pBToO
-        }
-        if (pOtherE) {
-            if (pOtherE != pE2 && pOtherE != pE2->GetRadial()) {
-#ifdef SM_DEBUG_CODE
-SmBoolean bDebugMe2 = FALSE;
-                if (bDebugMe2) {
-                    pE->Dump();
-                    pE2->Dump();
-                    pOtherE->Dump();
-
-                    smgfx_Erase();
-                    smgfx_ChangeLook(); pE->Draw();       sm_GraphicsLoop();
-                    smgfx_ChangeLook(); pOtherE->Draw();  sm_GraphicsLoop();
-                    smgfx_ChangeLook(); pE2->Draw();      sm_GraphicsLoop();
-                    SmPolyFace *pFE2 = pE2->GetPolyFace();
-                    smgfx_ChangeLook(); pFE2->Draw();     sm_GraphicsLoop();
-                    SmPolyFace *pFOtherE = pOtherE->GetPolyFace();
-                    smgfx_ChangeLook(); pFOtherE->Draw(); sm_GraphicsLoop();
-                    sm_GraphicsLoop();
-                }
-#endif
-                RemoveRelationship(pE,pOtherE);
-                SE(SM_ERR);
-            }
-        }
-        pOtherE = pE2;
-        pE = (SmPolyEdge*)GetBrepMate(pOtherE); // m_pOToB
-        if (!pE) {
-            pOtherE = pOtherE->GetRadial();
-            pE = (SmPolyEdge*)GetBrepMate(pOtherE); // m_pOToB
-        }
-        if (pE) {
-            if (pE != pE1 && pE != pE1->GetRadial()) {
-#ifdef SM_DEBUG_CODE
-SmBoolean bDebugMe3 = FALSE;
-                if (bDebugMe3) {
-                    pE->Dump();
-                    pOtherE->Dump();
-                    pE1->Dump();
-
-                    smgfx_Erase();
-                    smgfx_ChangeLook(); pE->Draw();       sm_GraphicsLoop();
-                    smgfx_ChangeLook(); pOtherE->Draw();  sm_GraphicsLoop();
-                    smgfx_ChangeLook(); pE1->Draw();      sm_GraphicsLoop();
-                    SmPolyFace *pFE1 = pE1->GetPolyFace();
-                    smgfx_ChangeLook(); pFE1->Draw();     sm_GraphicsLoop();
-                    SmPolyFace *pFOtherE = pOtherE->GetPolyFace();
-                    smgfx_ChangeLook(); pFOtherE->Draw(); sm_GraphicsLoop();
-                    sm_GraphicsLoop();
-                }
-#endif
-
-                RemoveRelationship(pE,pOtherE);
-                SE(SM_ERR);
-            }
-        }
-        if (pE1->GetTolerance() < pE2->GetTolerance()) { pE1->SetTolerance(pE2->GetTolerance()); }
-        if (pE2->GetTolerance() < pE1->GetTolerance()) { pE2->SetTolerance(pE1->GetTolerance()); }
-    }
-
-    m_pBToO->SetAt(pBrepTopo,pOtherTopo);
-    m_pOToB->SetAt(pOtherTopo,pBrepTopo);
-
-#ifdef SM_VALIDATE_INTERSECTIONS
-    Validate();
-#endif
-
-    return SM_SUCCESS;
-} // end of ifdef-ed out version of SmPolyIntersector::Relate
-
-#else // not 0 branch
 /*******************************************************************//**
 PURPOSE: Relate these two topology objects.
 
@@ -2987,7 +2820,6 @@ SmBoolean bDebugMe2 = FALSE;
 
 } // end SmPolyIntersector::Relate
 
-#endif // not 0 branch
 
 
 /*******************************************************************//**

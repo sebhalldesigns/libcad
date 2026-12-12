@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -3587,40 +3588,6 @@ SmStatus SmOffsetExecutive::BuildFilletOffsetsOfFaceuse
   (SmFaceuse *pFU)               // NotUsed: in : target faceuse to offset
 {
   SM_REF1(pFU) ;
-#if 0 // Skip this routine:
-
-  NER(pFU);
-
-#ifdef SM_DEBUG_CODE
-SmBoolean bDebugMe3 = FALSE;
-static ULONG lCount      = 1 ; lCount++ ;
-static ULONG lDebugCount = 0 ;
-  if (bDebugMe3 || lCount == lDebugCount) {
-      smgfx_Erase();
-      pFU->GetFace()->Draw();
-      sm_GraphicsLoop();
-  }
-#endif // SM_DEBUG_CODE
-
-  // locals
-  SmFace                   *pF = pFU->GetFace();
-  SmBoolean                 bIsFillet ;
-  SmBoolean                 bNormalIsOutward;
-  ULONG                     lFilletCrossSection ;
-  ULONG                     lFilletSolverType;
-  SmSurfParamType           eFilletRailDirection;
-  SmTArray<SmBSplineCurve*> sUVRails;
-  SmTArray<SmFace*>         sRailFaces;
-  
-  // see if pF is a fillet Surface - get its parameters
-  SER(pF->ExtractFillet(*pF->GetContext(),pF->GetTolerance(),2.0,bIsFillet,
-      lFilletCrossSection, lFilletSolverType, eFilletRailDirection,
-      bNormalIsOutward, sUVRails, sRailFaces));
-
-  // all done
-  if (!bIsFillet) return SM_SUCCESS;
-
-#endif // 0 = Skip this routine.
 
   return SM_SUCCESS;
 
@@ -3694,37 +3661,6 @@ static ULONG lDebugCount = 0 ;
       
       // Special case: face is plane - just translate the 3dCurves, currently only planes have 
       //               mapped NurbDomains where OffSurf(uv) = OrigSurf(uv) + dist*Normal(uv) 
-#if 0
-      if (pOffsetSurf->IsKindOf(SmPlane_TYPE) && m_eOffsetOperation != SM_OO_LOCAL_OPERATION) 
-        {
-          // construct face boundary curve and vertexLoop point copies
-          SER(pFU->GetFace()->CreateCurvesFromFace(*cpContext, pFU->GetOrientation(), sCurveLoops,
-                                                   &s3DCurves,     // out: optional list of 3d Curves
-                                                   &sUVCurves,     // out: optional list of 2d Curves
-                                                   sCurveOrients,sLoopPoints));
-
-          // get offset vector as vector between corresponding points on pFU and offset Surface
-          SmExtent2d sDomain = pOffsetSurf->GetNaturalUVDomain();
-          SmPoint3d sOrigPnt;
-          SmPoint3d sOffPnt;
-          SER(pFU->GetFace()->GetSurface()->EvaluatePoint(sDomain.GetMin(),sOrigPnt));
-          SER(pOffsetSurf->EvaluatePoint(sDomain.GetMin(),sOffPnt));
-          SmVector3d sTranslation = sOffPnt - sOrigPnt;
-
-          SmAxis2Placement sTransform;
-          sTransform.Translate(sTranslation);
-
-          // Translate every pFU->Face->BoundaryCurve
-          for (ULONG j=0; j<s3DCurves.GetSize(); j++) 
-            {
-              SmCurve *pCurve = s3DCurves[j];
-              SER(pCurve->Transform(sTransform));
-            }
-
-          // set p3DCurves = translated copies of origFace boundary curves
-          p3DCurves = &s3DCurves;
-        }
-#endif // obsolete code if face = plane
 
       // face is not a plane
       // copy face->UVTrimCurves and vertexLoop points 

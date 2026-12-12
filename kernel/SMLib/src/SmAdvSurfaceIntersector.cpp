@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1237,22 +1238,6 @@ SmBoolean bDebugMe = FALSE;
       // because we're working with very small pieces of surfaces
       // that may not intersect.  [bd, 05Jan06; regressions:
       // Two Tori, and my_shell_demo iters 0, 3, 6]
-#if 0  // (skip the flip)
-      { // Drop points back and forth to get better guess points
-        SmPoint3d sP1, sP2;
-        SER(sBSS2.EvaluatePoint(sUVGuess2,sP2));
-        SmPoint3d sDropPoints[1];
-        sDropPoints[0] = sP2;
-        SmVector2d sUVPoints[1];
-        SER(sBSS1.DropPointsToTangentPlane(sUVGuess1,TRUE,TRUE,1,sDropPoints,sUVPoints));
-        sUVGuess1 = m_vUVDomain[0].ClampPoint2d(sUVPoints[0]);
-
-        SER(sBSS1.EvaluatePoint(sUVGuess1,sP1));
-        sDropPoints[0] = sP1;
-        SER(sBSS2.DropPointsToTangentPlane(sUVGuess2,TRUE,TRUE,1,sDropPoints,sUVPoints));
-        sUVGuess2 = m_vUVDomain[1].ClampPoint2d(sUVPoints[0]);
-      }
-#endif  // (skip the flip)
 
 // GWC:DEBUG. V6.5, 6/18/04. BACKED OUT A 6.0 to 6.5 CHANGE. 
 // change = conditional skip [CAUSES FAILURE IN GINA0148 BUG]

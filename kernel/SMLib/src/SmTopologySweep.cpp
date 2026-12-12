@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2080,22 +2081,6 @@ SmStatus SmTopologySweep::SweepEdgeHigh
   SmCurve* pStrutC = NULL;
   SmBSplineCurve* pStrutUV = NULL;   
 
-#if 0
-  if (0 && n3DCurves <= 2) 
-    {
-      // checking the assumption that the first curve is the orig
-      // if fails here, just find it in the array
-      if( pOrigEdgeCurve != s3DCurves[0]) { SER(SM_ERR); }
-
-      pStrutC = s3DCurves[0];
-      s3DCurves.RemoveAt(0);
-      if (nUVCurves > 0)  
-        { // uvcurves may not have been created
-          pStrutUV = sUVCurves[0];
-          sUVCurves.RemoveAt(0);
-        }
-    }  // end obsolete recovery from unexpected curve ordering within s3DCurves array
-#endif
 
   // MakeFaceWithCurves locals
   // MakeFaceWithCurves rejects a degenerate surface before taking ownership of
@@ -2554,28 +2539,6 @@ SmStatus SmTopologySweep::SweepFaceSame
           SmEdgeuse * pEU     = sEdgeuses[jj];
           SmEdge    * pOrigE  = pEU->GetEdge();
           
-#if 0
-          SmEdge    * pSweptE = GetToSame( pOrigE );
-          if (0 && pSweptE) 
-            {
-              // the problem with this version is that in rot sweep,
-              // if the edge goes opposite to the axis, there is no
-              // way I know of to keep the swept curve oriented same
-              // as the original. NB this branch of the 'if' is not
-              // much faster then the other one, which would work
-              // for all cases, so lets just switch it off.
-              SmCurve *pCopiedCurve;
-              SER(pSweptE->GetCurve()->Copy(*pContext,pCopiedCurve));
-              NER(pCopiedCurve);
-
-              sOrigEdges.Add(pOrigE);
-              s3DCurves.Add(pCopiedCurve);
-              sTolerances.Add(pSweptE->GetTolerance());
-              sOrients.Add(pEU->GetOrientation());
- 
-            } // end obsolete branch
-          else // now the only branch
-#endif
             {
               double    dSweptEdgeTol;
               SmCurve * pSweptCurve;

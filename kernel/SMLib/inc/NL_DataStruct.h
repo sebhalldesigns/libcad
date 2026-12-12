@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -444,16 +445,9 @@ NL_STRING fna;
 
 NL_VOID N_Assert( TCHAR *file_name, unsigned long line_num );
 
-#ifdef NL_DEBUG_CODE
-#define NL_ASSERT(a) { NL_BOOLEAN bBool = (a);                      \
-                       if (!bBool) { N_Assert(__FILE__,__LINE__); } \
-                     }
-
-#else
 
 #define NL_ASSERT(a)
 
-#endif
 
 #define _DATASTR_H_INCLUDED
 

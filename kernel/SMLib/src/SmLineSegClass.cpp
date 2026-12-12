@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1506,14 +1507,6 @@ SmStatus SmLineSegClassification::Homogenize
               SmPolyPointClassification sMid = rIvl.m_vMid;
 
               // See if we need to compute parameter values for face or edge
-#if 0
-              if (sMid.GetPointClass() == SM_PPC_FACE ||
-                  sMid.GetPointClass() == SM_PPC_EDGE) {
-                  SmPoint3d sPnt;
-                  SER(m_cpCurve->EvaluatePoint(dParam,sPnt));
-                  SER(sMid.ComputePointParameters(sPnt));
-              }
-#endif // 0
               SmBoolean bInsertionMade;
               SER(rOther.InsertPointClass(sMid,dParam,bForceInsertion,bInsertionMade));
               if (!bInsertionMade) SER(SM_ERR);
@@ -1607,16 +1600,6 @@ SmStatus SmLineSegClassification::Homogenize
               SmPolyPointClassification sMid = rIvl.m_vMid;
 
               // See if we need to compute parameter values for face or edge
-#if 0
-              if (sMid.GetPointClass() == SM_PPC_FACE ||
-                  sMid.GetPointClass() == SM_PPC_EDGE) {
-                  SmPoint3d sPnt;
-                  SER(m_cpCurve->EvaluatePoint(dParam,sPnt));
-                  if (sMid.ComputePointParameters(sPnt) != SM_SUCCESS) {
-                      sMid.SetClassObject(SM_PPC_UNKNOWN, NULL);
-                  }
-              }
-#endif // 0
               SmBoolean bInsertionMade;
               SER(InsertPointClass(sMid,dParam,bForceInsertion,bInsertionMade));
               if (!bInsertionMade) SER(SM_ERR);

@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -3918,18 +3919,6 @@ static NL_FLAG  sm_CreateCoonsSrf
   error = N_CrvDerivs( curBT[0], U[0], NL_LEFT, 1, CD1      );  if( error EQ NL_YES ) { NL_OUT; }
   error = N_CrvDerivs( curBT[1], U[0], NL_LEFT, 1, CD2      );  if( error EQ NL_YES ) { NL_OUT; }
 
-#if 0
-  // Check angles of corner vectors.
-  double dChkAng;
-  static double dAngLim = SM_DEG2RAD( 1.0 );
-
-  N_VectorsAngle( sTanVal1, CD1[1], &dChkAng );
-  if ( dChkAng > dAngLim )
-    { dChkAng *= -1; } // Just for a breakpoint.
-  N_VectorsAngle( sTanVal2, CD2[1], &dChkAng );
-  if ( dChkAng > dAngLim )
-    { dChkAng *= -1; }
-#endif
 
   lMisMatch = 0;
   N_VectorDiff( sTanVal1, CD1[1], &A );
@@ -8712,18 +8701,6 @@ SmStatus SmBSplineSurface::EvaluatePoint
   // However, 'fixing' it makes things worse, so don't clamp.
   // (In which case, we don't need sVU at all.)
   // [bd, 05Jan06; regressions: Two Tori, and my_shell_demo iters 0, 3, 6]
-#if 0  // (don't clamp)
-  SmPoint2d sUV = crUV;
-  if (m_eBSplineSurfaceForm != SM_SF_POLYNOMIAL) 
-    {
-      SmExtent2d sNaturalUVDomain = this->GetNaturalUVDomain();
-      if (   !sNaturalUVDomain.ContainsPoint2d(sUV)
-          && !IsOutOfBoundsEnabled()) // GWC:MODIFIED OUTOFBOUNDS
-        {
-          sUV = sNaturalUVDomain.ClampPoint2d(sUV);
-        }
-    } 
-#endif  // (don't clamp)
 
   
   // pass the eval call along     

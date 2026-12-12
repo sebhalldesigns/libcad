@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2998,101 +2999,6 @@ static ULONG lDebugCount = 0 ;
 
 } // end sm_RefineCCIToSurfaces
 
-#if 0
-/*******************************************************************//*****
-PURPOSE: Check for multiple curve/vertex or curve/edge intersection solutions
-  caused by an intersection with a closed curve near but not on its endPoint vertices.
-  In this case the intersector can return two hits, one for the actual intersection
-  and one for the nearby endPoint solution.  When such double solutions are seen,
-  remove the FALSE endPoint hit.
-
-USAGE --- UNUSED
-**************************************************************************/
-static void sm_CullFalseHitClosedCurveIntersectionSolutions
-  (SmSolutionArray  &rSolutions, // in : the output solutions of a GlobalPointSolve or a GlobalCurveSolve call.
-   SmCurve    const &rCurve,     // in : pointer to the intersected curve
-   SmExtent1d const &rInterval,  // in : Curve interval used in the intersection
-   double            dXSectTol3d) // in : Tolerance used in the intersection
-{
-// GWC:TEMP turn this FixHeuristic off
-// return ;
-
-  // look for and remove multiple hits caused by closed curves
-  // intersected by vertices close to, but not exactly on the
-  // curve's end-Points
-  if(   rCurve.IsClosed(rInterval)
-     && rSolutions.GetSize() > 1)
-    {
-      // for every solution
-      for(int ii=0;ii<(int)rSolutions.GetSize();ii++)
-        {
-          // no more work - removed all but one solution
-          if(rSolutions.GetSize() <= 1) break ;
-
-          SmSolution sSol = rSolutions[ii] ;
-
-          // get the curve's endPoint parameters
-          double dMinParam   = rCurve.GetNaturalInterval().GetMin() ;
-          double dMaxParam   = rCurve.GetNaturalInterval().GetMax() ;
-          double dXSectParam = sSol.m_vStart.m_adParameters[0] ;
-          SmVector3d sXSectPoint ;
-          rCurve.EvaluatePoint(dXSectParam, sXSectPoint) ;
-
-          // for every end-point intersection
-          if(   sSol.m_eSolutionType == SM_ST_SINGLE_VALUE
-             && (   SM_IS_ZERO(dXSectParam - dMinParam)
-                 || SM_IS_ZERO(dXSectParam - dMaxParam)))
-            {
-              // for every other solution
-              for(int jj=0;jj<(int)rSolutions.GetSize();jj++)
-                {
-                  // skip this solution
-                  if(ii==jj) continue ;
-
-                  // get dist between xsectPoint and this intersectionPoint
-                  double dOtherParam     = rSolutions[jj].m_vStart.m_adParameters[jj] ;
-                  SmVector3d sOtherPoint ;
-                  rCurve.EvaluatePoint(dOtherParam, sOtherPoint) ;
-                  double dDist = sXSectPoint.DistanceBetween(sOtherPoint) ;
-
-                  // find any other solutions close by that are on opposite ends of the curve
-                  if(   dDist < dXSectTol3d
-                     && (   (   SM_IS_ZERO(dXSectParam - dMinParam)
-                             && (dMaxParam - dOtherParam) < (dOtherParam - dMinParam))
-                         || (   SM_IS_ZERO(dMaxParam - dXSectParam)
-                             && (dOtherParam - dMinParam) < (dMaxParam - dOtherParam))))
-                    {
-                      // remove the solution on the endPoint - its the FALSE hit
-                      rSolutions.RemoveAt(ii,1) ;
-
-                      // update outer loop iteration index
-                      ii-- ;
-
-                      // continue outer loop iterations
-                      break ;
-
-                      //  // remove the solution with the smallest deviation
-                      //  double dXSectDeviation = rSolutions[ii].m_vStart.m_dSolutionValue ;
-                      //  double dOtherDeviation = rSolutions[jj].m_vStart.m_dSolutionValue ;
-                      //  if(dXSectDeviation > dOtherDeviation)
-                      //    { rSolutions.RemoveAt(ii,1) ;
-                      //      // update iteration indices
-                      //      if(jj >= ii) jj-- ;
-                      //      ii-- ;
-                      //    }
-                      //  else
-                      //    { rSolutions.RemoveAt(jj,1) ;
-                      //      // update iteration indices
-                      //      if(ii >= jj) ii-- ;
-                      //      jj-- ;
-                      //    }
-                    } // end found a solution to remove
-                } // end iter every other solution
-            } // end if endPoint intersection
-        } // end iter every solution
-    } // end if multiple intersections with closed curves
-} // end sm_CullFalseHitClosedCurveIntersectionSolutions
-#endif // 0
 
 // end GWC:CHANGE_SSS
 

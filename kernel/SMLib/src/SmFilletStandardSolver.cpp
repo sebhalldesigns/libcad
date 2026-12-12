@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -2119,12 +2120,6 @@ SmStatus SmVariableRadiusFS::ReCalcFilletGeom
 
     SmExtent1d sIvl = pCurve->GetNaturalInterval();
     SmBoolean bIsClosedSolverEdge = FALSE;
-#if 0
-    if (0 &&//m_eType != SM_FG_CORNER_FILLET && pCurve->IsClosed(sIvl)) 
-    {
-        bIsClosedSolverEdge = TRUE;
-    }
-#endif
 
 #ifdef SM_DEBUG_CODE
 SmBoolean bDebugMe0=FALSE;

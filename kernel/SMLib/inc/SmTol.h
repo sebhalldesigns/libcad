@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -74,20 +75,6 @@ enum SmSmallTopoType
   SM_ST_NO_CHANGE         =  4    // NoAction value for SmTol::SetZoneTol3d
 } ;
 
-#if 0
-#ifdef SM_DEBUG_CODE
-#define SM_SCALE_WHEN_SMALL(eIsSmall, a) (  ((a) == SM_UNINIT_TOL) \
-                                          ?  (smos_AssertErrorMessage(SM_ERR_ASSERT_FAILURE,FILE_NAME,LINE_NUMBER,_T("Uninit-Tol"),NULL,1,FUNC_NAME), SM_UNINIT_TOL) \
-                                          : (eIsSmall == SM_ST_SMALL_SIZE || eIsSmall == SM_ST_FORCE_SMALL_SIZE) \
-                                          ? s_LargeSmallSizeRatio * (a) \
-                                          : (a) )
-#else  // no SM_DEBUG_CODE
-#define SM_SCALE_WHEN_SMALL(eIsSmall, a) (  SM_ASSERT_TOL(a) \
-                                            (eIsSmall == SM_ST_SMALL_SIZE || eIsSmall == SM_ST_FORCE_SMALL_SIZE) \
-                                          ? s_LargeSmallSizeRatio * (a) \
-                                          : (a) )
-#endif // no SM_DEBUG_CODE
-#endif
 
 /*******************************************************************//**
 PURPOSE: compile constants to switch between 

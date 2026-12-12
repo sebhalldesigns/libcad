@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -152,16 +153,6 @@
                                               SM_ASSERT_TOLPTR(pOptOverrideScaledZero) ;
                                               ERR_MSG(_T("NOT IMPLEMENTED")) ; return(FALSE) ; 
                                             }
-#if 0
-  // This does not seem used yet.
-  // Temporarily replacing with code below for Linux compile
-  SmBoolean    SmTol::AreSameParam           (double      dParam1, double dParam2,  SmScaledZero *pOptOverrideEffZeroParam)     
-                                            { SM_ASSERT_TOLPTR(pOptOverrideEffZeroParam) ;
-                                              return(smos_Fabs(dParam1 - dParam2) < (  pOptOverrideEffZeroParam
-                                                                                     ? *pOptOverrideEffZeroParam
-                                                                                     :  SM_EFF_ZERO_PARAM)) ;
-                                            }
-#endif
   SmBoolean    SmTol::AreSameParam(double      dParam1, double dParam2, SmScaledZero *pOptOverrideEffZeroParam)
                                  { SM_ASSERT_TOLPTR(pOptOverrideEffZeroParam);
                                    double dParamTol = SM_EFF_ZERO_PARAM;
@@ -807,10 +798,6 @@ SmBoolean bDebugMe = FALSE ;
       }
 
       return s_ZoneTol3d;
-#if 0
-      // LINUX does not like SM_SCALE_WHEN_SMALL
-      return SM_SCALE_WHEN_SMALL(eIsSmall, s_ZoneTol3d) ;
-#endif
     }
 
 } // end SmTol::GetZoneTol3d - Object
@@ -891,10 +878,6 @@ SmZoneTol3d SmTol::GetZoneTol3d       // rtn: if(Brep) GetZoneTol3d(Brep)
          : pOptContext ? SmTol::GetZoneTol3d(pOptContext, eIsSmallTopology)
          : (eIsSmallTopology == SM_ST_SMALL_SIZE || eIsSmallTopology == SM_ST_FORCE_SMALL_SIZE) ? (SmZoneTol3d)(s_LargeSmallSizeRatio * (double)s_ZoneTol3d) : s_ZoneTol3d );
 
-#if 0
-  // LINUX does not like SM_SCALE_WHEN_SMALL
-         : SM_SCALE_WHEN_SMALL(eIsSmallTopology, s_ZoneTol3d) ) ;
-#endif
 
 } // end SmTol::GetZoneTol3d - Point
 

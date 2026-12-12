@@ -1,3 +1,4 @@
+/* Modified by SH for libcad: dead preprocessor blocks removed (see kernel/CUTS.md). */
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -376,32 +377,6 @@ SmStatus SmRayRenderer::DoRender
     return SM_SUCCESS;
 } // end SmRayRenderer::DoRender
 
-#if 0
-/*******************************************************************//**
-PURPOSE:  Return Surface Pointer stored in 
- 
-               SmTreeNode->m_pTree                         type SmTree
-               SmTreeNode->m_pTree->m_pOwner               type SmSurfaceCache
-               SmTreeNode->m_pTree->m_pOwner->m_crSurface  type SmSurface
-
-NOTES: UNUSED
-***********************************************************************/
-static const SmSurface & sm_GetOriginalSurface
-(const SmTreeNode & crSurfaceNode)
-{
-  SmTree *pTree = crSurfaceNode.m_pTree;
-
-  // now the same as: SmTreeNode::GetOwnerObject() ;
-  // check state
-  if (!pTree->GetOwner()->IsKindOf(SmSurfaceCache_TYPE)) 
-    { SE(SM_ERR); }  // should never happen
-  SmSurfaceCache *pSC =(SmSurfaceCache*)pTree->GetOwner();
-  if (pSC == NULL) 
-    { SE(SM_ERR); } // should never happen
-  return pSC->GetSurface();
-
-} // end sm_GetOriginalSurface
-#endif  // 0
 
 //      /*******************************************************************//**
 //      PURPOSE: Convenience function to be used with the cached
