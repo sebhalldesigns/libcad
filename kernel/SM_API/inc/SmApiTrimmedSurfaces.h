@@ -40,32 +40,5 @@ SMAPI_EXPORT SmApiStatus SmApiTrimSurfaceWith3dCurves(
     SmBrep*& rpResult               ///< [out]: Resulting SmBrep                                           <br>
 );
 
-SMAPI_EXPORT SmApiStatus SmApiTrimProjectParallel( 
-    SmObject* pObject,                 ///< [in/out]: Brep: trimmed in place, left edit-enabled, and returned          <br>
-                                       ///<           as rpResult. Standalone Surface: consumed into a new             <br>
-                                       ///<           rpResult on success.                                             <br>
-    SmBSplineCurve* crCurveToProject,  ///< [in ]: Curve to project to the faces                                       <br>
-    const SmVector3d& crProjectionDirection, ///< [in ]: Defines direction of projection                                     <br>
-    const SmPoint3d & crReferencePoint,      ///< [in ]: Used only if trimType is SM_TT_KEEP_POINT or SM_TT_DELETE_POINT.    <br>
-    SmTrimType eTrimType,              ///< [in ]: SM_TT_KEEP_POINT: Uses crReferencePoint to determine side to keep   <br>
-                                       ///< [   ]: SM_TT_DELETE_POINT: Uses crReferencePoint to determine side to delete   <br>
-                                       ///< [   ]: SM_TT_SPLIT: Keep both sections of the face. Ignores crReferencePoint.  <br>
-    SmBrep*& rpResult                 ///< [out]: Resulting SmBrep; NULL on failure. On failure a Brep pObject     <br>
-                                      ///<        stays owned by the caller but may be partially trimmed. A       <br>
-                                      ///<        rejected input leaves a Surface pObject untouched; if the kernel<br>
-                                      ///<        trim itself fails, the Surface stays attached to an internal    <br>
-                                      ///<        Brep that is not freed.                                          <br>
-);
-
-/// Ownership of crPlanarCurves: consumed on success (the new faces use them; do
-/// not delete or reuse them). On failure they are left with the caller, who must
-/// delete them, and rpResult is set to NULL.
-/// Endpoint matching and degenerate-curve checks use the new Brep's default
-/// tolerance; there is no parameter to set it.
-SMAPI_EXPORT SmApiStatus SmApiCreatePlanarFaces( 
-    const SmTArray<SmCurve*>& crPlanarCurves,  ///< [in ]: Planar bounding curves                                            <br>
-    SmBrep*& rpResult                   ///< [out]: Resulting SmBrep                                                  <br>
-);
-
 
 #endif

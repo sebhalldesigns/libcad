@@ -43,11 +43,6 @@ if(LC_REACH)
     target_compile_options(lc_kernel PUBLIC -O0 -gline-tables-only)
 endif()
 
-# This one file includes StdAfx.h and clashes on the include path; force the right header first.
-set_source_files_properties("${LC_KERNEL}/SM_API/src/SmApiImportExport.cpp" PROPERTIES
-    COMPILE_OPTIONS "$<IF:$<BOOL:${LC_MSVC_LIKE}>,/FISmApiGeneral.h,-includeSmApiGeneral.h>"
-    SKIP_UNITY_BUILD_INCLUSION ON)
-
 if(LC_UNITY)
     set_target_properties(lc_kernel PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE ${LC_UNITY_BATCH})
     # Files whose file-local statics clash with another file in the same batch.

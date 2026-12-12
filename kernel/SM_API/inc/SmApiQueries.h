@@ -67,18 +67,6 @@ SMAPI_EXPORT SmApiStatus SmApiBrepDistance
     double& rdDistance                      ///< [out]: surface gap; wall clearance when one contains the other; 0 when touching/interpenetrating <br>
 );
 
-SMAPI_EXPORT SmApiStatus SmApiGetEdges
-(
-    SmBrep* pBrep,                          ///< [in ]: Brep to query                                               <br>
-    SmTArray<SmEdge*>& rEdges              ///< [out]: Edges of brep                                               <br>
-);
-
-SMAPI_EXPORT SmApiStatus SmApiGetFaces
-(
-    SmBrep* pBrep,                          ///< [in ]: Brep to query                                               <br>
-    SmTArray<SmFace*>& rFaces              ///< [out]: Faces of brep                                               <br>
-);
-
 SMAPI_EXPORT SmApiStatus SmApiFaceGetBoundaryLoops
 (
     SmFace* pFace,                          ///< [in ]: Face to query                                               <br>
@@ -93,55 +81,6 @@ SMAPI_EXPORT SmApiStatus SmApiFaceGetBoundaryLoops
                                            ///<        edge start/min to end/max, SM_OT_OPPOSITE traverses reverse   <br>
 );
 
-/// Returns the edge nearest to crPoint. There is no distance limit: a point far from every edge
-/// still returns the nearest one, so check the distance if the point may be off the Brep.
-SMAPI_EXPORT SmApiStatus SmApiFindEdge
-(
-    SmBrep* pBrep,                          ///< [in ]: Brep to search                                              <br>
-    const SmPoint3d& crPoint,                     ///< [in ]: Point on or near edge                                       <br>
-    ULONG& rlEdgeIndex,                     ///< [out]: Index of found edge in brep                                 <br>
-    double& rdParam                        ///< [out]: Parameter on found edge                                     <br>
-);
-
-SMAPI_EXPORT SmApiStatus SmApiFindFaces
-(
-    SmBrep* pBrep,                          ///< [in ]: Brep to search                                              <br>
-    const SmPoint3d& crPoint,                     ///< [in ]: Point on or near face                                       <br>
-    SmFace*& rpFace                        ///< [out]: Pointer to found face                                       <br>
-);
-
-
-/// Returns SM_ERR_INVALID_INPUT for a NULL curve, propagates solver/evaluation
-/// failures, and returns SM_ERR if the solve succeeds without any solution.
-SMAPI_EXPORT SmApiStatus SmApiCurveClosestPoint
-(
-    const SmCurve* pCurve,                        ///< [in ]: Curve to query                                              <br>
-    const SmPoint3d& crPoint,                     ///< [in ]: Point to find closest on curve                              <br>
-    SmPoint3d& rClosestPoint,               ///< [out]: Closest point on curve                                      <br>
-    double& rdParameter,                    ///< [out]: Curve parameter at closest point                            <br>
-    double& rdDistance                      ///< [out]: Distance from input point to closest point                  <br>
-);
-
-/// Same status rules as SmApiCurveClosestPoint. Appends aligned result entries;
-/// an evaluation failure can leave a successfully evaluated prefix appended.
-SMAPI_EXPORT SmApiStatus SmApiCurveClosestPointAll
-(
-    const SmCurve* pCurve,                        ///< [in ]: Curve to query                                              <br>
-    const SmPoint3d& crPoint,                     ///< [in ]: Point to find closest on curve                              <br>
-    SmTArray<SmPoint3d>& rPoints,           ///< [out]: All closest points on curve                                 <br>
-    SmTArray<double>& rParameters,          ///< [out]: Curve parameters at each closest point                      <br>
-    SmTArray<double>& rDistances           ///< [out]: Distances from input point to each closest point            <br>
-);
-
-SMAPI_EXPORT SmApiStatus SmApiSurfaceClosestPoint
-(
-    const SmSurface* pSurface,                    ///< [in ]: Surface to query                                            <br>
-    const SmPoint3d& crPoint,                     ///< [in ]: Point to find closest on surface                            <br>
-    SmPoint3d& rClosestPoint,               ///< [out]: One globally closest point on surface                       <br>
-    SmTArray<SmPoint2d>& rUVs,              ///< [out]: Nonempty solver-reported natural/NURBS UVs for rClosestPoint; <br>
-                                            ///<        may not contain every preimage                              <br>
-    double& rdDistance                      ///< [out]: Distance from input point to rClosestPoint                  <br>
-);
 
 SMAPI_EXPORT SmApiStatus SmApiBrepClosestPoint
 (

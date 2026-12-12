@@ -26,13 +26,4 @@ SMAPI_EXPORT SmApiStatus SmApiChamferFillet(
     double  dRadius                        ///< [in ]: Chamfer width across the chamfer face, not the setback along each face <br>
 );
 
-SMAPI_EXPORT SmApiStatus SmApiCircularFillet( 
-    SmBrep*  pBrep,                         ///< [in/out]: Pointer to brep                                             <br>
-    double  dRadius                        ///< [in ]: Radius of circular fillet                                      <br>
-);
-
-SMAPI_EXPORT SmApiStatus SmApiRemoveFillet( 
-    SmBrep*  pBrep                         ///< [in/out]: Pointer to brep                                             <br>
-);
-
 #endif

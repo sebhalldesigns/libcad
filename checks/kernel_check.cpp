@@ -24,7 +24,6 @@
 #include <SmApiQueries.h>
 #include <SmApiFillets.h>
 #include <SmApiCurves.h>
-#include <SmApiPolygons.h>
 #include <SmApiIntersectors.h>
 #include <SmApiTrimmedSurfaces.h>
 #include <SmBrep.h>
