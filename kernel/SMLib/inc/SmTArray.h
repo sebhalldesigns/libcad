@@ -28,7 +28,8 @@
 #include <SmContext.h>
 #endif
 
-#ifdef _WIN32
+// Modified by SH for libcad: LC_STATIC skips the per-TU explicit instantiation (build time/size).
+#if defined(_WIN32) && !defined(LC_STATIC)
 #define SM_TARRAY_TEMPLATE_PREDECLARATION(x) template class SM_EXPORT SmTArray<x>
 #else
 #define SM_TARRAY_TEMPLATE_PREDECLARATION(x)

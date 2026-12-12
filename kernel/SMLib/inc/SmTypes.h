@@ -39,8 +39,13 @@
 #include <string.h>
 #include <stdlib.h>
 
+// Modified by SH for libcad: LC_STATIC = static library, no dllexport (keeps dead-stripping effective).
 #if defined(_WIN32)
+#ifdef LC_STATIC
+#define SM_EXPORT
+#else
 #define SM_EXPORT   __declspec( dllexport )
+#endif
 #define SM_EXPORT_TEMPLATE
 
 typedef int SmBoolean;

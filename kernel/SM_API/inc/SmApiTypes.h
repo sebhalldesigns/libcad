@@ -24,7 +24,10 @@ GENERAL NOTES:
 #define SmApiStatus    long
 
 
-#if defined(_WIN32)
+// Modified by SH for libcad: LC_STATIC = static library, no dllexport/dllimport.
+#if defined(_WIN32) && defined(LC_STATIC)
+#  define SMAPI_EXPORT
+#elif defined(_WIN32)
 #  ifdef SM_API_EXPORTS
 #    define SMAPI_EXPORT __declspec(dllexport)
 #  else
