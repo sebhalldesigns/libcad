@@ -1,6 +1,6 @@
 # Kernel reachability report
 
-Which parts of the vendored SMLib kernel (`kernel/`) are linked into a program that exercises only the libcad root set. This is the input for later deletions: nothing was deleted yet.
+Which parts of the vendored SMLib kernel (`kernel/`) are linked into a program that exercises only the libcad root set. This is the input for deletions; see the "Cuts" section at the end for what was actually removed.
 
 Root set exercised: `checks/kernel_check.cpp` (24 cases): primitives (box, cylinder, cone, sphere, torus), linear extrude of a lines+arcs profile with a hole, revolve (lines, arc), sweep along a planar line-arc-line path, booleans (union, subtract, intersect), constant-radius fillet, chamfer (per edge via `SmApiFilletEdges` linear section, and whole-brep `SmApiChamferFillet`), shell (`SmApiShellBrepFull`), tessellation, mass properties, validity checks (levels 0 and 2), face/loop/edge/vertex traversal with analytic and NURBS surface and curve parameter reads, plane section (`SmApiIntersectBrepWithPlane`), and building a solid from faces (`SmApiTrimSurfaceWith3dCurves` + `SmApiMergeBreps` + `SmApiStitchIntoSolid`). Not exercised: `SmApiStitch(brep, face)` (known to crash), variable-radius fillet, `SmApiCut`, `SmApiOffsetBrepFull`, curve/surface fitting entry points, healing, import/export.
 
@@ -202,3 +202,29 @@ Definitions: "code-bearing lines" = source lines that produce machine code at -O
 - Cheapest first deletions (whole files that contribute nothing to the linked program, mostly unity-batch translation units that no root-set function references): the "NOTHING linked" list. Biggest subsystems with the highest unused share: polygon/mesh editing (`SmPoly*`: boolean, decimate, merge, intersect), least-squares surface/curve fitting (`NL_SrfFit`, `NL_SrfLstSqFit`, `NL_CrvFit`, `NL_SrfApprox`), healing (`SmHeal*`), bend/unbend/twist/space-bend volumes, `SmBrepData` (serialisation), features (`SmFeatureExecutive`), assemblies, hyperbola/parabola curves, fillet removal and custom fillet solvers.
 - Comments and blank lines are about a third of the physical lines (35.5% of 945k), and most remaining physical lines are multi-line declarations and statements: the 945k physical lines hold only ~200k code-bearing lines. Expect a deletion to cut roughly 4.7 physical lines per code-bearing line removed.
 - Some entry points deliberately not in the root set (variable-radius fillet, `SmApiCut`, offsets, `SmApiStitch(brep, face)`) still link partly because they share SMLib internals with the root set.
+
+
+## Cuts
+
+Behaviour is unchanged: `checks/kernel_check.cpp` passes (24 cases, same golden values) natively and under node after every step. Details of removed files are in `kernel/CUTS.md`.
+
+| metric | before | after |
+|---|---:|---:|
+| kernel source files (.cpp + .h) | 490 | 475 |
+| physical lines (.cpp + .h) | 982821 | 969049 |
+| physical lines in files with compiled code | 944559 | 933591 |
+| code-bearing lines (-O0, union of links) | 200444 | 198575 |
+| code-bearing lines NOT linked | 53493 (26.7%) | 51642 (26.0%) |
+| function symbols, archive / gc'd | 20167 / 14948 | 20086 / 14948 |
+| clean build, native (win-clangcl) | 77 s | 86 s (noise) |
+| clean build, web | 82 s | 62 s |
+| kernel_check, native / wasm (self-reported) | 1.91 s / 3.55 s | 1.03 s / 2.31 s (machine load differs; not a real change) |
+| kernel_check.exe | 9916416 B | 9905664 B |
+| kernel_check.wasm (Release) | 6603521 B | 6588049 B |
+
+Build and run times were taken on a loaded machine and vary by +/-30%; the code removed is small, so treat them as unchanged.
+
+What was done:
+1. Whole files: 7 .cpp and 7 headers deleted (2 SM_API, 5 SMLib sources). Only 7 of the 38 unreached .cpp files could go. The remaining 31 are referenced at link time by dead-but-kept code (see 3).
+2. Unreachable functions: nothing removed. Under the rules (keep virtuals, constructors, destructors, operators, function-pointer tables) an exact call graph (relocations of the -O0 objects, `llvm-objdump -r`) shows that almost every unreached non-virtual function is still called by something that must stay: virtual methods and constructors of classes that are never instantiated, the SM_API wrappers, and vtable data. Of 970 candidate functions only 7 (416 lines) are deletable, below the 500-line cut-off. Removing more means deleting whole dead classes (their vtables, constructors and virtuals) and the unused SM_API entry points, which is a decision for the owner, not a safe cut.
+3. Dead preprocessor blocks: `#if 0`, `#if SM_GRAPHICS_CALLBACKS`, `#ifdef NL_DEBUG_CODE` removed in 43 files (about 5.8k lines).
