@@ -28,6 +28,8 @@
 #include <SmApiIntersectors.h>
 #include <SmApiTrimmedSurfaces.h>
 #include <SmBrep.h>
+#include <SmRegion.h>
+#include <SmPointClass.h>
 #include <SmPoly.h>
 #include <SmFace.h>
 #include <SmEdge.h>
@@ -125,6 +127,10 @@ static const rec_t g_golden[] =
 {"w1_sweep_pipe", 1, 1, 5u, 7u, 4u, {2,0,1,0,0,1,1}, 5, 14, {0,0,7,0}, 406, 1, 2221.48503777, 1537.49291137, 31.9376867077, 10.3570903295, 3.00014520901, 632654.167087, 2774944.00817, 3357610.50369, 1212, 2221.2866606},
 {"s1_shell_cube", 1, 1, 11u, 24u, 16u, {11,0,0,0,0,0,0}, 12, 48, {12,0,12,0}, 224, 1, 8072, 8312, 15, 15, 12.6551040634, 4792725.33333, 4792725.33333, 5549845.33333, 28, 8072},
 {"f1_box_from_faces", 1, 1, 6u, 12u, 8u, {6,0,0,0,0,0,0}, 6, 24, {12,0,0,0}, 30, 1, 1000, 600, 5, 5, 5, 66666.6666667, 66666.6666667, 66666.6666667, 12, 1000},
+{"q_copy", 1, 1, 6u, 12u, 8u, {6,0,0,0,0,0,0}, 6, 24, {12,0,0,0}, 35, 1, 1000, 700, 10, 5, 2.5, 41666.6666667, 141666.666667, 166666.666667, 12, 1000},
+{"q_translate", 1, 1, 6u, 12u, 8u, {6,0,0,0,0,0,0}, 6, 24, {12,0,0,0}, 35, 1, 1000, 700, 15, 2, 4.5, 34666.6666667, 280666.666667, 270666.666667, 12, 1000},
+{"q_rotate", 1, 1, 6u, 12u, 8u, {6,0,0,0,0,0,0}, 6, 24, {12,0,0,0}, 35, 1, 1000, 700, -5, 10, 2.5, 141666.666667, 41666.6666667, 166666.666667, 12, 1000},
+{"q_mirror", 1, 1, 6u, 12u, 8u, {0,0,0,0,0,6,0}, 6, 24, {0,0,12,0}, 72, 1, 1000, 700, -10, 5, 2.5, 41666.6666667, 141666.666667, 166666.666667, 12, 1000},
 /*GOLDEN_END*/
 };
 
@@ -617,6 +623,235 @@ static void case_step_import(void)
     record("f1_box_from_faces", merged, 1000);
 }
 
+
+/* Scalar checks for the query / transform / tessellation-variant entry points: value against an analytic or recorded expectation. */
+static int g_nscal = 0;
+
+static void scal(const char *name, double got, double expect, double tol)
+{
+    g_nscal++;
+    if (!(fabs(got - expect) <= tol))
+    {
+        printf("MISMATCH %s: got %.12g expected %.12g\n", name, got, expect);
+        g_fail++;
+    }
+}
+
+static long tess_tris(SmBrep *b, const SmTessellationParams &tp)
+{
+    SmPolyBrep *pb = NULL;
+    long n = -1;
+    if (SmApiTessellate(b, pb, tp) == SM_SUCCESS && pb)
+    {
+        n = 0;
+        SmTArray<SmPolyFace *> pf;
+        pb->GetPolyFaces(pf);
+        for (ULONG i = 0; i < pf.GetSize(); i++)
+        {
+            SmTArray<SmPolyVertex *> pv;
+            pf[i]->GetPolyVertices(pv);
+            n += pv.GetSize() >= 3 ? (long)pv.GetSize() - 2 : 0;
+        }
+    }
+    delete pb;
+    return n;
+}
+
+static void case_queries(void)
+{
+    const double T = 1e-6;
+    SmBrep *b = box(0, 0, 0, 20, 10, 5);
+    if (!b)
+    {
+        return;
+    }
+    /* copy / delete: the copy must outlive the original */
+    SmBrep *c = NULL;
+    if (SmApiBrepCopy(b, c) != SM_SUCCESS || !c)
+    {
+        printf("FAIL brep copy\n");
+        g_fail++;
+        return;
+    }
+    record("q_copy", c, 1000.0);
+
+    /* bounding boxes: loose and tight */
+    SmPoint3d lo, hi;
+    SmApiBrepBoundingBox(b, FALSE, lo, hi);
+    scal("bbox_loose_min", lo.x + lo.y + lo.z, 0, 0.05);
+    scal("bbox_loose_max", hi.x + hi.y + hi.z, 35, 0.05);
+    SmApiBrepBoundingBox(b, TRUE, lo, hi);
+    scal("bbox_tight_max", hi.x + 10 * hi.y + 100 * hi.z, 20 + 100 + 500, T);
+
+    /* rigid transforms: translate, rotate, mirror */
+    SmBrep *t = NULL;
+    SmApiBrepCopy(b, t);
+    SmApiTranslate((SmObject *)t, SmVector3d(5, -3, 2));
+    SmApiBrepBoundingBox(t, FALSE, lo, hi);
+    scal("translate_min", lo.x + 10 * lo.y + 100 * lo.z, 5 - 30 + 200, 0.05);
+    scal("translate_max", hi.x + 10 * hi.y + 100 * hi.z, 25 + 70 + 700, 0.05);
+    record("q_translate", t, 1000.0);
+    SmBrep *r = NULL;
+    SmApiBrepCopy(b, r);
+    SmApiRotate((SmObject *)r, SmVector3d(0, 0, 0), SmVector3d(0, 0, 1), 90.0);
+    SmApiBrepBoundingBox(r, FALSE, lo, hi);
+    scal("rotate_min", lo.x + 10 * lo.y + 100 * lo.z, -10, 0.05);
+    scal("rotate_max", hi.x + 10 * hi.y + 100 * hi.z, 0 + 200 + 500, 0.05);
+    record("q_rotate", r, 1000.0);
+    SmBrep *m = NULL;
+    SmApiBrepCopy(b, m);
+    SmApiStatus ms = SmApiScale((SmObject *)m, SmVector3d(-1, 1, 1));
+    SmApiBrepBoundingBox(m, FALSE, lo, hi);
+    scal("mirror_status", (double)ms, (double)SM_SUCCESS, 0);
+    scal("mirror_min", lo.x + 10 * lo.y + 100 * lo.z, -20, 0.05);
+    scal("mirror_max", hi.x + 10 * hi.y + 100 * hi.z, 0 + 100 + 500, 0.05);
+    record("q_mirror", m, 1000.0);
+
+    /* point-in-solid classification */
+    {
+        SmPointClassification pc(1e-6, SmApiGetOrCreateContext());
+        const SmPoint3d in(10, 5, 2.5), out(30, 5, 2), on(20, 5, 2.5);
+        b->Point3DClassify(in, 1e-6, TRUE, pc);
+        scal("classify_inside", pc.GetPointClass() == SM_PC_REGION && !((SmRegion *)pc.GetObject())->IsVoid(), 1, 0);
+        SmPointClassification po(1e-6, SmApiGetOrCreateContext());
+        b->Point3DClassify(out, 1e-6, TRUE, po);
+        scal("classify_outside", po.GetPointClass() == SM_PC_REGION && ((SmRegion *)po.GetObject())->IsVoid(), 1, 0);
+        SmPointClassification pf(1e-6, SmApiGetOrCreateContext());
+        b->Point3DClassify(on, 1e-6, TRUE, pf);
+        scal("classify_on_face", pf.GetPointClass() == SM_PC_FACE, 1, 0);
+    }
+
+    /* brep vs brep: relationship and minimum distance */
+    {
+        SmBrep *far_box = box(30, 0, 0, 5, 5, 5);
+        SmBrep *inner = box(5, 2, 1, 4, 4, 2);
+        SmBrep *cross = box(15, 2, 1, 10, 4, 2);
+        int rel = -1;
+        double d = -1;
+        SmApiBrepRelationship(b, far_box, rel, d);
+        scal("relationship_separate", rel, 0, 0);
+        scal("relationship_gap", d, 10, 1e-4);
+        SmApiBrepDistance(b, far_box, d);
+        scal("brep_distance", d, 10, 1e-4);
+        SmApiBrepRelationship(b, inner, rel, d);
+        scal("relationship_contains", rel, 3, 0);
+        SmApiBrepRelationship(b, cross, rel, d);
+        scal("relationship_overlap", rel, 2, 0);
+        delete far_box;
+        delete inner;
+        delete cross;
+    }
+
+    /* closest points: brep, face, edge */
+    {
+        SmPoint3d cp;
+        double d = -1;
+        SmApiGetClosestPoint(b, SmPoint3d(25, 5, 2), cp, d);
+        scal("closest_dist", d, 5, 1e-4);
+        scal("closest_x", cp.x, 20, 1e-4);
+        SmApiBrepClosestPoint(b, SmPoint3d(-3, 5, 2), cp, d);
+        scal("brep_closest_dist", d, 3, 1e-4);
+        SmTArray<SmPoint3d> pts;
+        SmTArray<double> ds;
+        SmApiBrepClosestPointAll(b, SmPoint3d(-3, 5, 2), pts, ds);
+        scal("closest_all_n", (double)pts.GetSize(), 1, 0);
+        SmTArray<SmFace *> F;
+        b->GetFaces(F);
+        double best = 1e30;
+        for (ULONG i = 0; i < F.GetSize(); i++)
+        {
+            SmApiFaceClosestPoint(F[i], SmPoint3d(-3, 5, 2), cp, d);
+            best = fmin(best, d);
+        }
+        scal("face_closest", best, 3, 1e-4);
+        SmTArray<SmEdge *> E;
+        b->GetEdges(E);
+        best = 1e30;
+        for (ULONG i = 0; i < E.GetSize(); i++)
+        {
+            double par = 0;
+            SmApiEdgeClosestPoint(E[i], SmPoint3d(-3, -4, 0), cp, par, d);
+            best = fmin(best, d);
+        }
+        scal("edge_closest", best, 5, 1e-4);
+    }
+
+    /* edge length / face area queries */
+    {
+        SmTArray<SmEdge *> E;
+        b->GetEdges(E);
+        double sum = 0;
+        for (ULONG i = 0; i < E.GetSize(); i++)
+        {
+            double len = 0, p0 = 0, p1 = 0;
+            SmApiEdgeComputeLength(E[i], 1e-6, len);
+            sum += len;
+            SmApiEdgeParameterRange(E[i], p0, p1);
+            SmVector3d tg;
+            SmApiEdgeTangent(E[i], 0.5 * (p0 + p1), tg);
+            SmPoint3d bl, bh, vp;
+            SmApiEdgeBoundingBox(E[i], FALSE, bl, bh);
+            SmApiVertexGetPoint(E[i]->GetStartVertex(), vp);
+            int cl = 0;
+            SmApiEdgeClassifyParameter(E[i], 0.5 * (p0 + p1), cl);
+            sum += cl == SM_PC_EDGE ? 0 : 1000;
+        }
+        scal("edge_length_sum", sum, 140, 1e-4);
+        SmTArray<SmFace *> F;
+        b->GetFaces(F);
+        double asum = 0, amax = 0;
+        for (ULONG i = 0; i < F.GetSize(); i++)
+        {
+            double a = 0, a2 = 0;
+            SmPoint3d cen, ip, bl, bh;
+            SmApiFaceComputeArea(F[i], 1e-6, a);
+            SmApiFaceComputeCentroid(F[i], 1e-6, a2, cen);
+            SmApiFaceInternalPoint(F[i], ip);
+            SmApiFaceBoundingBox(F[i], FALSE, bl, bh);
+            asum += a;
+            amax = fmax(amax, a);
+            int cl = 0;
+            SmApiFaceClassifyUV(F[i], SmPoint2d(0, 0), cl);
+        }
+        scal("face_area_sum", asum, 700, 1e-4);
+        scal("face_area_max", amax, 200, 1e-4);
+        double v = 0, ar = 0;
+        SmApiBrepComputeVolume(b, 1e-6, v);
+        SmApiBrepComputeArea(b, 1e-6, ar);
+        scal("brep_volume", v, 1000, 1e-3);
+        scal("brep_area", ar, 700, 1e-3);
+        SmBoolean man = FALSE;
+        SmApiBrepIsManifoldSolid(b, man);
+        scal("manifold_solid", man, 1, 0);
+    }
+
+    /* tessellation parameter variants (counts are golden values, same native and wasm) */
+    {
+        SmBrep *cy = cyl(0, 0, 0, 5, 12);
+        SmBrep *sp = MK("sphere", SmApiCreateSphere(SmVector3d(0, 0, 0), 7, b_));
+        SmTessellationParams p0;
+        scal("tess_default_cyl", (double)tess_tris(cy, p0), 60, 0);
+        SmTessellationParams pa;
+        pa.dCurveAngleTolDeg = 5.0;
+        pa.dSurfaceAngleTolDeg = 5.0;
+        scal("tess_angle5_cyl", (double)tess_tris(cy, pa), 508, 0);
+        SmTessellationParams pe;
+        pe.dMaxEdgeLength = 2.0;
+        scal("tess_maxedge_box", (double)tess_tris(b, pe), 468, 0);
+        SmTessellationParams pr;
+        pr.dMaxAspectRatio = 3.0;
+        scal("tess_aspect_sph", (double)tess_tris(sp, pr), 224, 0);
+        SmTArray<SmPoint3d> bp;
+        SmTArray<ULONG> bc;
+        SmTArray<SmEdge *> be;
+        SmApiTessellateBoundaries(cy, 10.0, bp, bc, be);
+        scal("tess_boundaries_cyl", (double)bp.GetSize(), 132, 0);
+        delete cy;
+        delete sp;
+    }
+    delete b; /* explicit delete of a brep after its copies were made */
+}
+
 /* Tessellation-only sanity: area of the tessellation vs kernel area is in the golden numbers. */
 
 /***************************************************************************
@@ -673,6 +908,7 @@ int main(int argc, char **argv)
     case_sweeps();
     case_shell();
     case_step_import();
+    case_queries();
 
     if (print)
     {
@@ -709,6 +945,6 @@ int main(int argc, char **argv)
         g_fail++;
     }
     g_t[3] = now_s() - tstart;
-    printf("%s: %zu cases, %d problems (%.2fs: validity %.2f, mass props %.2f, tessellation %.2f)\n", g_fail ? "FAIL" : "PASS", g_recs.size(), g_fail, g_t[3], g_t[0], g_t[1], g_t[2]);
+    printf("%s: %zu cases + %d scalar checks, %d problems (%.2fs: validity %.2f, mass props %.2f, tessellation %.2f)\n", g_fail ? "FAIL" : "PASS", g_recs.size(), g_nscal, g_fail, g_t[3], g_t[0], g_t[1], g_t[2]);
     return g_fail ? 1 : 0;
 }
