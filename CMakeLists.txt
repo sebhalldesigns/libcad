@@ -6,6 +6,7 @@ project(libcad LANGUAGES C CXX)
 set(LC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 set(LC_KERNEL "${LC_ROOT}/kernel")
 
+option(LC_REACH "Reachability build: -O0 + line tables, plus kernel_check_nogc (see docs/kernel-reachability.md)" OFF)
 option(LC_UNITY "Unity (jumbo) build of the kernel" ON)
 set(LC_UNITY_BATCH 8 CACHE STRING "Files per unity TU")
 
@@ -37,6 +38,11 @@ else()
     target_compile_options(lc_kernel PUBLIC -fexceptions -ffp-contract=off -ffunction-sections -fdata-sections -Wno-everything)
 endif()
 
+if(LC_REACH)
+    # No inlining so the linker sees the real reference graph; line tables map kept code back to source lines.
+    target_compile_options(lc_kernel PUBLIC -O0 -gline-tables-only)
+endif()
+
 # This one file includes StdAfx.h and clashes on the include path; force the right header first.
 set_source_files_properties("${LC_KERNEL}/SM_API/src/SmApiImportExport.cpp" PROPERTIES
     COMPILE_OPTIONS "$<IF:$<BOOL:${LC_MSVC_LIKE}>,/FISmApiGeneral.h,-includeSmApiGeneral.h>"
@@ -61,6 +67,14 @@ if(PROJECT_IS_TOP_LEVEL)
         if(EMSCRIPTEN)
             target_link_options(${name} PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB
                 -sENVIRONMENT=node -sNODERAWFS=1)
+            if(LC_REACH)
+                target_link_options(${name} PRIVATE -gline-tables-only -Wl,--gc-sections,--print-gc-sections)
+                add_executable(${name}_nogc "${src}")
+                target_link_libraries(${name}_nogc PRIVATE lc_kernel)
+                target_link_options(${name}_nogc PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB
+                    -sENVIRONMENT=node -sNODERAWFS=1 -gline-tables-only -Wl,--no-gc-sections
+                    "-Wl,--whole-archive,$<TARGET_FILE:lc_kernel>,--no-whole-archive")
+            endif()
         endif()
     endforeach()
 endif()

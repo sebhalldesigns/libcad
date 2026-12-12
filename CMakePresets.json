@@ -7,7 +7,9 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "${sourceDir}/cmake/toolchain-win-clangcl.cmake",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     },
     {
       "name": "web",
@@ -15,11 +17,31 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "${sourceDir}/cmake/toolchain-web.cmake",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "web-reach",
+      "displayName": "Web reachability build (-O0, line tables, gc map)",
+      "inherits": "web",
+      "cacheVariables": {
+        "LC_REACH": "ON"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "win-clangcl", "configurePreset": "win-clangcl" },
-    { "name": "web", "configurePreset": "web" }
+    {
+      "name": "win-clangcl",
+      "configurePreset": "win-clangcl"
+    },
+    {
+      "name": "web",
+      "configurePreset": "web"
+    },
+    {
+      "name": "web-reach",
+      "configurePreset": "web-reach"
+    }
   ]
 }
