@@ -6,8 +6,10 @@
  * License:     MIT
  * Description: Regression check for the sketch solver. Covers a constrained
  *              rectangle (solve, edit, DOF, conflict), tangency, an arc with
- *              perpendicular radii, drag with a soft pull, and a timed batch
- *              of 32 rectangles. Exit code 0 = all cases pass.
+ *              perpendicular radii, drag with a soft pull and hard projection,
+ *              timed batches of 32 and 120 rectangles, entity removal with
+ *              handle reuse, and the per-entity free query. Exit code 0 = all
+ *              cases pass.
  ******************************************************************************/
 
 /***************************************************************************
@@ -23,7 +25,8 @@
  ** MARK: CONSTANTS & MACROS
  ***************************************************************************/
 #define CHECK_TIME_BUDGET_MS 20.0
-#define CHECK_RECTS 32
+#define CHECK_RECTS_SMALL 32
+#define CHECK_RECTS_LARGE 120 /* 960 entities, the entity limit's worst case */
 
 /***************************************************************************
  ** MARK: TYPEDEFS
@@ -41,6 +44,7 @@ typedef struct
  ***************************************************************************/
 static int g_fail;
 static lc_sketch_t g_s;
+static rect_t g_rects[CHECK_RECTS_LARGE];
 static const lc_ent_t NONE_ENT = {0};
 
 /***************************************************************************
@@ -115,6 +119,34 @@ static double rnd(unsigned *seed)
 {
     *seed = *seed * 1664525u + 1013904223u;
     return ((double)(*seed >> 8) / (double)(1u << 24)) * 2.0 - 1.0;
+}
+
+/* Builds n rectangles from perturbed guesses into g_s and checks that one timed
+ * solve makes them all exact, within the time budget. */
+static void batch_case(const char *name, int n)
+{
+    lc_sketch_init(&g_s);
+    unsigned seed = 12345u;
+    for (int i = 0; i < n; i++)
+    {
+        double g[8] = {0.0, 0.0, 3.0, 0.0, 3.0, 2.0, 0.0, 2.0};
+        for (int k = 2; k < 8; k++)
+        {
+            g[k] += 0.2 * rnd(&seed);
+        }
+        build_rect(&g_s, &g_rects[i], g, 1, 3.0, 2.0);
+    }
+    clock_t t0 = clock();
+    lc_solve_result_t res = lc_sketch_solve(&g_s);
+    double ms = ms_since(t0);
+    int all_exact = 1;
+    for (int i = 0; i < n; i++)
+    {
+        all_exact = all_exact && rect_is_exact(&g_s, &g_rects[i], 3.0, 2.0);
+    }
+    printf("    %s solve time: %.3f ms for %d rectangles (%d params, %d ents, %d cons)\n", name, ms, n,
+           g_s.n_params, g_s.n_ents, g_s.n_cons);
+    expect(name, res.status == LC_SOLVE_OK && res.dof == 0 && all_exact && ms < CHECK_TIME_BUDGET_MS);
 }
 
 /***************************************************************************
@@ -215,15 +247,17 @@ int main(void)
                    near(rs, re, 1e-9));
     }
 
-    /* 7a. Drag a corner of the fully defined rectangle: it stays put. */
+    /* 7a. Drag the opposite corner of the fully defined rectangle to a target
+     * the constraints forbid. The corners must return to the rectangle, with the
+     * hard residual below 1e-10. */
     {
         lc_sketch_init(&g_s);
         const double g[8] = {0.0, 0.0, 3.0, 0.0, 3.0, 2.0, 0.0, 2.0};
         build_rect(&g_s, &r, g, 1, 3.0, 2.0);
         res = lc_sketch_drag(&g_s, r.p[2], 3.5, 2.5);
         corner(&g_s, r.p[2], &x, &y);
-        expect("7a drag fixed corner stays put",
-               res.status != LC_SOLVE_FAILED && near(x, 3.0, 1e-3) && near(y, 2.0, 1e-3));
+        expect("7a drag on rectangle: residual < 1e-10, corners unchanged",
+               res.status == LC_SOLVE_OK && res.residual < 1e-10 && rect_is_exact(&g_s, &r, 3.0, 2.0));
     }
 
     /* 7b. Drag a corner after removing the height: the height follows. */
@@ -242,31 +276,49 @@ int main(void)
     }
 
     /* 8. 32 independent rectangles from perturbed guesses, timed. */
+    batch_case("8 batch of 32 solves exactly within 20 ms", CHECK_RECTS_SMALL);
+
+    /* 8b. 120 rectangles (960 entities, the entity limit): timed. */
+    batch_case("8b 120 rectangles solve within 20 ms", CHECK_RECTS_LARGE);
+
+    /* 9a. Remove the top line: its handle comes back for the new line, the
+     * horizontal constraint on it is replaced without growing the arrays, and
+     * the solve still works. */
     {
         lc_sketch_init(&g_s);
-        unsigned seed = 12345u;
-        rect_t rects[CHECK_RECTS];
-        for (int i = 0; i < CHECK_RECTS; i++)
-        {
-            double g[8] = {0.0, 0.0, 3.0, 0.0, 3.0, 2.0, 0.0, 2.0};
-            for (int k = 2; k < 8; k++)
-            {
-                g[k] += 0.2 * rnd(&seed);
-            }
-            build_rect(&g_s, &rects[i], g, 1, 3.0, 2.0);
-        }
-        clock_t t0 = clock();
+        const double g[8] = {0.0, 0.0, 3.0, 0.0, 3.0, 2.0, 0.0, 2.0};
+        build_rect(&g_s, &r, g, 1, 3.0, 2.0);
         res = lc_sketch_solve(&g_s);
-        double ms = ms_since(t0);
-        int all_exact = 1;
-        for (int i = 0; i < CHECK_RECTS; i++)
+        lc_ent_t old = r.l[2];
+        int ents_before = g_s.n_ents;
+        int cons_before = g_s.n_cons;
+        lc_sketch_remove_entity(&g_s, old);
+        lc_ent_t fresh = lc_sketch_line(&g_s, r.p[2], r.p[3]);
+        lc_con_t hc = lc_sketch_constrain(&g_s, LC_CON_HORIZONTAL, fresh, NONE_ENT, 0.0);
+        res = lc_sketch_solve(&g_s);
+        expect("9a remove line: handle reused, solve works",
+               fresh.id == old.id && hc.id != 0 && g_s.n_ents == ents_before && g_s.n_cons == cons_before &&
+                   res.status == LC_SOLVE_OK && res.dof == 0 && rect_is_exact(&g_s, &r, 3.0, 2.0));
+    }
+
+    /* 9b. Per-entity free flags: a fully defined rectangle has none; removing the
+     * height frees the top line and its points, not the fixed corner. */
+    {
+        lc_sketch_init(&g_s);
+        const double g[8] = {0.0, 0.0, 3.0, 0.0, 3.0, 2.0, 0.0, 2.0};
+        build_rect(&g_s, &r, g, 1, 3.0, 2.0);
+        lc_sketch_solve(&g_s);
+        int any_free = 0;
+        for (int i = 0; i < 4; i++)
         {
-            all_exact = all_exact && rect_is_exact(&g_s, &rects[i], 3.0, 2.0);
+            any_free = any_free || lc_sketch_entity_free(&g_s, r.p[i]) || lc_sketch_entity_free(&g_s, r.l[i]);
         }
-        printf("    8 solve time: %.3f ms for %d rectangles (%d params, %d ents, %d cons)\n", ms,
-               CHECK_RECTS, g_s.n_params, g_s.n_ents, g_s.n_cons);
-        expect("8 batch solves exactly within 20 ms",
-               res.status == LC_SOLVE_OK && res.dof == 0 && all_exact && ms < CHECK_TIME_BUDGET_MS);
+        lc_sketch_remove_constraint(&g_s, r.height);
+        lc_sketch_solve(&g_s);
+        int top_free = lc_sketch_entity_free(&g_s, r.l[2]) && lc_sketch_entity_free(&g_s, r.p[2]) &&
+                       lc_sketch_entity_free(&g_s, r.p[3]);
+        expect("9b free flags: none when defined, top free after", !any_free && top_free &&
+                                                                       !lc_sketch_entity_free(&g_s, r.p[0]));
     }
 
     printf("sketch_check: %s (%d failing)\n", g_fail ? "FAIL" : "PASS", g_fail);

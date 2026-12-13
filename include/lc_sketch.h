@@ -7,11 +7,13 @@
  * Description: 2D geometric constraint solver. Points, lines, circles and arcs
  *              with constraints solved by Levenberg-Marquardt. Pure C11 with
  *              no dependency on the kernel. Sketches are plain data with fixed
- *              capacities. Solver scratch is static (about 2 MiB), so solves
- *              are not re-entrant across threads.
- *              Limits: 512 parameters, 256 entities, 512 constraints (ids are
- *              never reused, so removed slots count), 512 residual rows per
- *              solve (a solve over that fails with LC_SOLVE_FAILED).
+ *              capacities. Solver scratch is static (about 8 MiB, dominated by
+ *              a dense 1024x1024 matrix), so solves are not re-entrant across
+ *              threads.
+ *              Limits: 1024 parameters, 1024 entities, 1024 constraints and
+ *              1024 residual rows per solve (a solve over that fails with
+ *              LC_SOLVE_FAILED). Removed entity and constraint slots are reused
+ *              by later additions; live handles never change.
  ******************************************************************************/
 
 #ifndef LC_SKETCH_H
@@ -20,6 +22,7 @@
 /***************************************************************************
  ** MARK: INCLUDES
  ***************************************************************************/
+#include <stdbool.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -30,11 +33,11 @@ extern "C" {
  ** MARK: CONSTANTS & MACROS
  ***************************************************************************/
 /* Fixed capacities keep a sketch a plain value the caller can place anywhere. */
-#define LC_SKETCH_MAX_PARAMS 512
-#define LC_SKETCH_MAX_ENTITIES 256
-#define LC_SKETCH_MAX_CONSTRAINTS 512
+#define LC_SKETCH_MAX_PARAMS 1024
+#define LC_SKETCH_MAX_ENTITIES 1024
+#define LC_SKETCH_MAX_CONSTRAINTS 1024
 /* Residual rows per solve. The dense scratch is sized from this bound. */
-#define LC_SKETCH_MAX_ROWS 512
+#define LC_SKETCH_MAX_ROWS 1024
 
 /***************************************************************************
  ** MARK: TYPEDEFS
@@ -104,6 +107,7 @@ typedef struct
     uint16_t param;   /* POINT: index of x (y follows); CIRCLE: radius index */
     uint16_t ref[3];  /* entity ids. LINE: 2 points; CIRCLE: centre;
                        * ARC: centre, start, end (counter-clockwise start->end) */
+    bool is_free;     /* cached at the last solve; see lc_sketch_entity_free */
 } lc_sketch_ent_t;
 
 typedef struct
@@ -140,11 +144,21 @@ lc_con_t lc_sketch_constrain(lc_sketch_t *s, lc_con_kind_t kind, lc_ent_t a, lc_
 void lc_sketch_set_value(lc_sketch_t *s, lc_con_t c, double value);
 void lc_sketch_remove_constraint(lc_sketch_t *s, lc_con_t c);
 
+/* Removes the entity, the constraints that name it, and (for a point) every
+ * line, circle and arc that uses it. Frees the entity's params. */
+void lc_sketch_remove_entity(lc_sketch_t *s, lc_ent_t e);
+
 lc_solve_result_t lc_sketch_solve(lc_sketch_t *s);
 
 /* Moves point toward (x, y) while keeping the constraints. If the target is not
- * reachable the point ends as close as the constraints allow (soft pull). */
+ * reachable the point ends as close as the constraints allow (soft pull). The
+ * returned state always satisfies the hard constraints to 1e-10 unless the
+ * status is CONFLICT; on CONFLICT the pre-drag params are restored. */
 lc_solve_result_t lc_sketch_drag(lc_sketch_t *s, lc_ent_t point, double x, double y);
+
+/* True if one of the entity's own params can move without breaking a hard
+ * constraint, as of the last solve. Fixed params are never free. */
+bool lc_sketch_entity_free(const lc_sketch_t *s, lc_ent_t e);
 
 void lc_sketch_point_pos(const lc_sketch_t *s, lc_ent_t p, double *x, double *y);
 /* Circle: its radius. Arc: distance centre to start (the implicit radius). */

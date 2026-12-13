@@ -37,6 +37,9 @@
 #define SOLVE_SOFT_CONFLICT_TOL 1e-4
 #define SOLVE_SOFT_WEIGHT 1e-3
 #define SOLVE_RANK_TOL 1e-9
+/* A param is free when its row of the null-space basis has norm > 1e-7, i.e.
+ * its squared diagonal of the null-space projector exceeds 1e-14. */
+#define SOLVE_FREE_SQ 1e-14
 #define SOLVE_LAMBDA_START 1e-3
 #define SOLVE_LAMBDA_MIN 1e-12
 #define SOLVE_LAMBDA_MAX 1e12
@@ -90,6 +93,7 @@ static int g_n_rec;
 static row_t g_row[LC_SKETCH_MAX_ROWS];
 
 static bool g_fixed[LC_SKETCH_MAX_PARAMS];
+static bool g_pfree[LC_SKETCH_MAX_PARAMS];   /* param can move without breaking a hard row */
 static int g_uf[LC_SKETCH_MAX_PARAMS];
 static int g_root_blk[LC_SKETCH_MAX_PARAMS];
 static int g_param_blk[LC_SKETCH_MAX_PARAMS];
@@ -787,107 +791,132 @@ static int lm_block(double *p, int b)
     return iters;
 }
 
-/* Rank of g_mat (m x n, row stride n) by full-pivot Gaussian elimination with
- * tolerance SOLVE_RANK_TOL * max|J|. Destroys g_mat. */
-static int dense_rank(int m, int n, double maxabs)
-{
-    if (m == 0 || n == 0 || maxabs == 0.0)
-    {
-        return 0;
-    }
-    double tol = SOLVE_RANK_TOL * maxabs;
-    bool used[LC_SKETCH_MAX_PARAMS];
-    memset(used, 0, sizeof used);
-    int rank = 0;
-    while (rank < m)
-    {
-        double best = 0.0;
-        int bi = -1;
-        int bj = -1;
-        for (int i = rank; i < m; i++)
-        {
-            for (int j = 0; j < n; j++)
-            {
-                if (used[j])
-                {
-                    continue;
-                }
-                double v = fabs(g_mat[i * n + j]);
-                if (v > best)
-                {
-                    best = v;
-                    bi = i;
-                    bj = j;
-                }
-            }
-        }
-        if (bi < 0 || best <= tol)
-        {
-            break;
-        }
-        if (bi != rank)
-        {
-            for (int j = 0; j < n; j++)
-            {
-                double t = g_mat[rank * n + j];
-                g_mat[rank * n + j] = g_mat[bi * n + j];
-                g_mat[bi * n + j] = t;
-            }
-        }
-        used[bj] = true;
-        double piv = g_mat[rank * n + bj];
-        for (int i = rank + 1; i < m; i++)
-        {
-            double f = g_mat[i * n + bj] / piv;
-            if (f == 0.0)
-            {
-                continue;
-            }
-            for (int j = 0; j < n; j++)
-            {
-                g_mat[i * n + j] -= f * g_mat[rank * n + j];
-            }
-        }
-        rank++;
-    }
-    return rank;
-}
-
-/* Rank-based DOF of block b, from its hard rows at the current state. */
-static int block_dof(int b)
+/* Rank-based DOF of block b plus the free flag of each of its params, from its
+ * hard rows at the current state. Modified Gram-Schmidt gives an orthonormal
+ * basis Q of the row space (rows of Q live in g_mat, stride nv). The null-space
+ * projector is P = I - Q^T Q, and row i of the null-space basis has norm
+ * sqrt(P[i][i]), which is the free test. Rows that add nothing (norm below
+ * SOLVE_RANK_TOL * max|J| after projection) are dependent and skipped. */
+static int block_null(int b)
 {
     int nv = g_blk_nv[b];
     int v0 = g_blk_v0[b];
-    int end = g_blk_r0[b] + g_blk_nr[b];
+    int r0 = g_blk_r0[b];
+    int end = r0 + g_blk_nr[b];
     if (nv == 0)
     {
         return 0;
     }
-    int m = 0;
     double maxabs = 0.0;
-    for (int i = g_blk_r0[b]; i < end; i++)
+    for (int i = r0; i < end; i++)
+    {
+        const row_t *row = &g_row[i];
+        for (int a = 0; a < row->n; a++)
+        {
+            if (!row->soft && fabs(row->val[a]) > maxabs)
+            {
+                maxabs = fabs(row->val[a]);
+            }
+        }
+    }
+    double tol = SOLVE_RANK_TOL * maxabs;
+
+    int rank = 0;
+    for (int i = r0; i < end; i++)
     {
         const row_t *row = &g_row[i];
         if (row->soft)
         {
             continue;
         }
-        for (int j = 0; j < nv; j++)
-        {
-            g_mat[m * nv + j] = 0.0;
-        }
+        double v[LC_SKETCH_MAX_PARAMS];
+        memset(v, 0, sizeof(double) * nv);
         for (int a = 0; a < row->n; a++)
         {
-            g_mat[m * nv + (row->col[a] - v0)] += row->val[a];
-            if (fabs(row->val[a]) > maxabs)
+            v[row->col[a] - v0] += row->val[a];
+        }
+        /* Two projection passes keep the basis orthogonal despite rounding. */
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int k = 0; k < rank; k++)
             {
-                maxabs = fabs(row->val[a]);
+                const double *q = &g_mat[k * nv];
+                double d = 0.0;
+                for (int j = 0; j < nv; j++)
+                {
+                    d += q[j] * v[j];
+                }
+                for (int j = 0; j < nv; j++)
+                {
+                    v[j] -= d * q[j];
+                }
             }
         }
-        m++;
+        double norm2 = 0.0;
+        for (int j = 0; j < nv; j++)
+        {
+            norm2 += v[j] * v[j];
+        }
+        double norm = sqrt(norm2);
+        if (!(norm > tol))
+        {
+            continue;
+        }
+        double *q = &g_mat[rank * nv];
+        for (int j = 0; j < nv; j++)
+        {
+            q[j] = v[j] / norm;
+        }
+        rank++;
     }
-    int rank = dense_rank(m, nv, maxabs);
+
+    for (int v = 0; v < nv; v++)
+    {
+        double s2 = 0.0;
+        for (int k = 0; k < rank; k++)
+        {
+            double q = g_mat[k * nv + v];
+            s2 += q * q;
+        }
+        g_pfree[g_var_param[v0 + v]] = (1.0 - s2) > SOLVE_FREE_SQ;
+    }
     return nv - rank;
+}
+
+/* A point's two coordinate params (x at p, y at p + 1). */
+static bool pair_free(uint16_t p)
+{
+    return g_pfree[p] || g_pfree[p + 1];
+}
+
+/* An entity is free when any param it owns is free: a point's coordinates, a
+ * circle's radius and centre, or the coordinates of the points a line or arc uses. */
+static bool ent_is_free(const lc_sketch_t *s, const lc_sketch_ent_t *e)
+{
+    int n = 0;
+    bool f = false;
+    switch (e->type)
+    {
+    case LC_ENT_POINT:
+        return pair_free(e->param);
+    case LC_ENT_CIRCLE:
+        f = g_pfree[e->param];
+        n = 1;
+        break;
+    case LC_ENT_LINE:
+        n = 2;
+        break;
+    case LC_ENT_ARC:
+        n = 3;
+        break;
+    default:
+        return false;
+    }
+    for (int k = 0; k < n; k++)
+    {
+        f = f || pair_free(s->ents[e->ref[k] - 1].param);
+    }
+    return f;
 }
 
 /* Union-find on params, then renumber into blocks so each block's unknowns
@@ -1020,6 +1049,7 @@ lc_solve_result_t sketch_solve_core(lc_sketch_t *s, const lc_solve_opts_t *opts)
     lc_solve_result_t out = {LC_SOLVE_FAILED, 0, 0, 0.0};
 
     memset(g_fixed, 0, sizeof(bool) * s->n_params);
+    memset(g_pfree, 0, sizeof(bool) * s->n_params);
     for (int i = 0; i < s->n_cons; i++)
     {
         const lc_sketch_con_t *c = &s->cons[i];
@@ -1061,7 +1091,11 @@ lc_solve_result_t sketch_solve_core(lc_sketch_t *s, const lc_solve_opts_t *opts)
     int dof = 0;
     for (int b = 0; b < g_n_blk; b++)
     {
-        dof += block_dof(b);
+        dof += block_null(b);
+    }
+    for (int i = 0; i < s->n_ents; i++)
+    {
+        s->ents[i].is_free = ent_is_free(s, &s->ents[i]);
     }
 
     double tol = (o->soft_point >= 0) ? SOLVE_SOFT_CONFLICT_TOL : SOLVE_CONFLICT_TOL;
