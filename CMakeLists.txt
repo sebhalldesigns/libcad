@@ -53,7 +53,19 @@ if(LC_UNITY)
     endforeach()
 endif()
 
+# libcad: the plain-C API (include/libcad.h) over the kernel.
+add_library(libcad STATIC src/lc_shape.cpp)
+target_include_directories(libcad PUBLIC "${LC_ROOT}/include")
+target_link_libraries(libcad PUBLIC lc_kernel)
+
 if(PROJECT_IS_TOP_LEVEL)
+    add_executable(lc_api_check checks/lc_api_check.c)
+    target_link_libraries(lc_api_check PRIVATE libcad)
+    set_target_properties(lc_api_check PROPERTIES C_STANDARD 11 LINKER_LANGUAGE CXX)
+    if(EMSCRIPTEN)
+        target_link_options(lc_api_check PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB
+            -sENVIRONMENT=node -sNODERAWFS=1)
+    endif()
     file(GLOB LC_CHECKS CONFIGURE_DEPENDS "${LC_ROOT}/checks/*.cpp")
     foreach(src ${LC_CHECKS})
         get_filename_component(name "${src}" NAME_WE)
