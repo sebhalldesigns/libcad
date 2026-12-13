@@ -5,8 +5,9 @@
  * Created:     2026-12-13
  * License:     MIT
  * Description: Sketch model and public API. Entities and constraints are
- *              stored in fixed arrays and addressed by 1-based handles. The
- *              numerical work lives in solve.c.
+ *              stored in fixed arrays and addressed by 1-based handles. Removed
+ *              slots are reused, so a handle is only valid while its entity or
+ *              constraint is alive. The numerical work lives in solve.c.
  ******************************************************************************/
 
 /***************************************************************************
@@ -21,6 +22,9 @@
 /***************************************************************************
  ** MARK: CONSTANTS & MACROS
  ***************************************************************************/
+/* A drag result is accepted only when its hard residual is this small, so a
+ * dragged sketch never ends with constraints visibly violated. */
+#define DRAG_HARD_TOL 1e-10
 
 /***************************************************************************
  ** MARK: TYPEDEFS
@@ -82,25 +86,158 @@ static bool kind_accepts(const lc_sketch_t *s, lc_con_kind_t kind, uint16_t a, u
     }
 }
 
-/* Appends an entity and returns its handle, or id 0 when full. */
+/* First free entity slot (a removed one, else the next new one), or -1 when
+ * the sketch is full. Scanning is cheap at these capacities. */
+static int ent_slot(const lc_sketch_t *s)
+{
+    for (int i = 0; i < s->n_ents; i++)
+    {
+        if (s->ents[i].type == LC_ENT_NONE)
+        {
+            return i;
+        }
+    }
+    return s->n_ents < LC_SKETCH_MAX_ENTITIES ? s->n_ents : -1;
+}
+
+/* Same for constraints; a removed constraint has kind LC_CON_NONE. */
+static int con_slot(const lc_sketch_t *s)
+{
+    for (int i = 0; i < s->n_cons; i++)
+    {
+        if (s->cons[i].kind == LC_CON_NONE)
+        {
+            return i;
+        }
+    }
+    return s->n_cons < LC_SKETCH_MAX_CONSTRAINTS ? s->n_cons : -1;
+}
+
+/* Places an entity in a free slot and returns its handle, or id 0 when full. */
 static lc_ent_t push_ent(lc_sketch_t *s, lc_ent_type_t type, uint16_t param, const uint16_t *ref, int n_ref)
 {
     lc_ent_t out = {0};
-    if (s->n_ents >= LC_SKETCH_MAX_ENTITIES)
+    int i = ent_slot(s);
+    if (i < 0)
     {
         return out;
     }
-    lc_sketch_ent_t *e = &s->ents[s->n_ents];
+    lc_sketch_ent_t *e = &s->ents[i];
     memset(e, 0, sizeof *e);
     e->type = type;
     e->param = param;
-    for (int i = 0; i < n_ref; i++)
+    for (int k = 0; k < n_ref; k++)
     {
-        e->ref[i] = ref[i];
+        e->ref[k] = ref[k];
     }
-    s->n_ents++;
-    out.id = s->n_ents;
+    if (i == s->n_ents)
+    {
+        s->n_ents++;
+    }
+    out.id = (uint16_t)(i + 1);
     return out;
+}
+
+/* Drops the params [p, p + n) and shifts every later param down. Entities keep
+ * their handles; only their stored param indices change. Keeping params dense
+ * means the solver never sees holes. */
+static void free_params(lc_sketch_t *s, uint16_t p, uint16_t n)
+{
+    if (n == 0)
+    {
+        return;
+    }
+    for (int i = p; i + n < s->n_params; i++)
+    {
+        s->params[i] = s->params[i + n];
+    }
+    s->n_params -= n;
+    for (int i = 0; i < s->n_ents; i++)
+    {
+        lc_sketch_ent_t *e = &s->ents[i];
+        if ((e->type == LC_ENT_POINT || e->type == LC_ENT_CIRCLE) && e->param >= p + n)
+        {
+            e->param -= n;
+        }
+    }
+}
+
+/* Removes one entity alone: its constraints, its params, its slot. Callers
+ * handle the cascade to dependent entities. */
+static void kill_ent(lc_sketch_t *s, uint16_t id)
+{
+    for (int i = 0; i < s->n_cons; i++)
+    {
+        lc_sketch_con_t *c = &s->cons[i];
+        if (c->kind != LC_CON_NONE && (c->a == id || c->b == id))
+        {
+            c->kind = LC_CON_NONE;
+        }
+    }
+    lc_sketch_ent_t *e = &s->ents[id - 1];
+    if (e->type == LC_ENT_POINT)
+    {
+        free_params(s, e->param, 2);
+    }
+    else if (e->type == LC_ENT_CIRCLE)
+    {
+        free_params(s, e->param, 1);
+    }
+    memset(e, 0, sizeof *e);
+
+    /* Trailing free slots are dropped so scans and solves stay short. */
+    while (s->n_ents > 0 && s->ents[s->n_ents - 1].type == LC_ENT_NONE)
+    {
+        s->n_ents--;
+    }
+    while (s->n_cons > 0 && s->cons[s->n_cons - 1].kind == LC_CON_NONE)
+    {
+        s->n_cons--;
+    }
+}
+
+/* Whether an entity uses the given point handle. */
+static bool ent_uses_point(const lc_sketch_ent_t *e, uint16_t pid)
+{
+    int n = 0;
+    switch (e->type)
+    {
+    case LC_ENT_LINE:
+        n = 2;
+        break;
+    case LC_ENT_CIRCLE:
+        n = 1;
+        break;
+    case LC_ENT_ARC:
+        n = 3;
+        break;
+    default:
+        return false;
+    }
+    for (int k = 0; k < n; k++)
+    {
+        if (e->ref[k] == pid)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Returns the constraint slot for a live handle, or NULL. */
+static lc_sketch_con_t *con_get(lc_sketch_t *s, lc_con_t c)
+{
+    if (c.id < 1 || c.id > s->n_cons || s->cons[c.id - 1].kind == LC_CON_NONE)
+    {
+        return NULL;
+    }
+    return &s->cons[c.id - 1];
+}
+
+/* Hard-consistent means converged to DRAG_HARD_TOL with no conflict. */
+static bool drag_hard_ok(lc_solve_result_t r)
+{
+    return (r.status == LC_SOLVE_OK || r.status == LC_SOLVE_UNDER) && r.residual < DRAG_HARD_TOL;
 }
 
 /***************************************************************************
@@ -174,7 +311,7 @@ lc_ent_t lc_sketch_arc(lc_sketch_t *s, lc_ent_t center, lc_ent_t start, lc_ent_t
 lc_con_t lc_sketch_constrain(lc_sketch_t *s, lc_con_kind_t kind, lc_ent_t a, lc_ent_t b, double value)
 {
     lc_con_t out = {0};
-    if (s->n_cons >= LC_SKETCH_MAX_CONSTRAINTS || kind == LC_CON_NONE)
+    if (kind == LC_CON_NONE)
     {
         return out;
     }
@@ -182,24 +319,22 @@ lc_con_t lc_sketch_constrain(lc_sketch_t *s, lc_con_kind_t kind, lc_ent_t a, lc_
     {
         return out;
     }
-    lc_sketch_con_t *c = &s->cons[s->n_cons];
+    int i = con_slot(s);
+    if (i < 0)
+    {
+        return out;
+    }
+    lc_sketch_con_t *c = &s->cons[i];
     c->kind = kind;
     c->a = a.id;
     c->b = b.id;
     c->value = value;
-    s->n_cons++;
-    out.id = s->n_cons;
-    return out;
-}
-
-/* Returns the constraint slot for a live handle, or NULL. */
-static lc_sketch_con_t *con_get(lc_sketch_t *s, lc_con_t c)
-{
-    if (c.id < 1 || c.id > s->n_cons || s->cons[c.id - 1].kind == LC_CON_NONE)
+    if (i == s->n_cons)
     {
-        return NULL;
+        s->n_cons++;
     }
-    return &s->cons[c.id - 1];
+    out.id = (uint16_t)(i + 1);
+    return out;
 }
 
 void lc_sketch_set_value(lc_sketch_t *s, lc_con_t c, double value)
@@ -216,9 +351,33 @@ void lc_sketch_remove_constraint(lc_sketch_t *s, lc_con_t c)
     lc_sketch_con_t *k = con_get(s, c);
     if (k)
     {
-        /* Slot is kept (ids are never reused) so stale handles stay dead. */
         k->kind = LC_CON_NONE;
+        while (s->n_cons > 0 && s->cons[s->n_cons - 1].kind == LC_CON_NONE)
+        {
+            s->n_cons--;
+        }
     }
+}
+
+void lc_sketch_remove_entity(lc_sketch_t *s, lc_ent_t e)
+{
+    if (e.id < 1 || e.id > s->n_ents || s->ents[e.id - 1].type == LC_ENT_NONE)
+    {
+        return;
+    }
+    /* Dependents go first, so no line, circle or arc is left pointing at a
+     * point slot that a later addition might reuse. */
+    if (s->ents[e.id - 1].type == LC_ENT_POINT)
+    {
+        for (int i = 0; i < s->n_ents; i++)
+        {
+            if (ent_uses_point(&s->ents[i], e.id))
+            {
+                kill_ent(s, (uint16_t)(i + 1));
+            }
+        }
+    }
+    kill_ent(s, e.id);
 }
 
 lc_solve_result_t lc_sketch_solve(lc_sketch_t *s)
@@ -236,7 +395,7 @@ lc_solve_result_t lc_sketch_drag(lc_sketch_t *s, lc_ent_t point, double x, doubl
     int e = point.id - 1;
     uint16_t pi = s->ents[e].param;
 
-    /* Keep the pre-drag state so a conflicting target can be undone. */
+    /* Keep the pre-drag state so a drag that cannot be made consistent is undone. */
     double saved[LC_SKETCH_MAX_PARAMS];
     memcpy(saved, s->params, sizeof(double) * s->n_params);
 
@@ -246,16 +405,39 @@ lc_solve_result_t lc_sketch_drag(lc_sketch_t *s, lc_ent_t point, double x, doubl
     s->params[pi + 1] = y;
     lc_solve_opts_t pin = {e, -1, 0.0, 0.0};
     out = sketch_solve_core(s, &pin);
-    if (out.status != LC_SOLVE_CONFLICT)
+    if (drag_hard_ok(out))
     {
-        return out;
+        /* The pin hid the point's own freedom: re-solve unpinned so the DOF
+         * and the cached free flags describe the whole sketch. The state is
+         * already converged, so this moves nothing. */
+        out = sketch_solve_core(s, NULL);
+    }
+    else
+    {
+        /* Otherwise pull softly from the pre-drag state; the weak penalty lets
+         * the constraints win, so the point lands as close as they allow. The
+         * soft result can violate hard rows by up to 1e-4, so an unpinned hard
+         * solve then projects it back onto the constraints. */
+        memcpy(s->params, saved, sizeof(double) * s->n_params);
+        lc_solve_opts_t soft = {-1, e, x, y};
+        out = sketch_solve_core(s, &soft);
+        if (out.status != LC_SOLVE_FAILED)
+        {
+            out = sketch_solve_core(s, NULL);
+        }
     }
 
-    /* Otherwise: restore, then pull softly. The weak penalty lets the
-     * constraints win, so the point lands as close as they allow. */
-    memcpy(s->params, saved, sizeof(double) * s->n_params);
-    lc_solve_opts_t soft = {-1, e, x, y};
-    return sketch_solve_core(s, &soft);
+    if (!drag_hard_ok(out))
+    {
+        /* The projection did not converge: restore the pre-drag params. */
+        memcpy(s->params, saved, sizeof(double) * s->n_params);
+        out = sketch_solve_core(s, NULL);
+        if ((out.status == LC_SOLVE_OK || out.status == LC_SOLVE_UNDER) && out.residual >= DRAG_HARD_TOL)
+        {
+            out.status = LC_SOLVE_CONFLICT;
+        }
+    }
+    return out;
 }
 
 void lc_sketch_point_pos(const lc_sketch_t *s, lc_ent_t p, double *x, double *y)
@@ -291,4 +473,13 @@ double lc_sketch_radius(const lc_sketch_t *s, lc_ent_t e)
         return sqrt(dx * dx + dy * dy);
     }
     return 0.0;
+}
+
+bool lc_sketch_entity_free(const lc_sketch_t *s, lc_ent_t e)
+{
+    if (e.id < 1 || e.id > s->n_ents)
+    {
+        return false;
+    }
+    return s->ents[e.id - 1].is_free;
 }
