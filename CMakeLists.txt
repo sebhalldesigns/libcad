@@ -58,6 +58,14 @@ add_library(libcad STATIC src/lc_shape.cpp)
 target_include_directories(libcad PUBLIC "${LC_ROOT}/include")
 target_link_libraries(libcad PUBLIC lc_kernel)
 
+# Sketch solver: pure C11, no kernel dependency (only libc/libm).
+add_library(lc_sketch STATIC "${LC_ROOT}/src/sketch/sketch.c" "${LC_ROOT}/src/sketch/solve.c")
+target_include_directories(lc_sketch PUBLIC "${LC_ROOT}/include" PRIVATE "${LC_ROOT}/src")
+target_compile_features(lc_sketch PUBLIC c_std_11)
+if(UNIX AND NOT EMSCRIPTEN)
+    target_link_libraries(lc_sketch PUBLIC m)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
     add_executable(lc_api_check checks/lc_api_check.c)
     target_link_libraries(lc_api_check PRIVATE libcad)
@@ -66,6 +74,12 @@ if(PROJECT_IS_TOP_LEVEL)
         target_link_options(lc_api_check PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB
             -sENVIRONMENT=node -sNODERAWFS=1)
     endif()
+    add_executable(sketch_check "${LC_ROOT}/checks/sketch_check.c")
+    target_link_libraries(sketch_check PRIVATE lc_sketch)
+    if(EMSCRIPTEN)
+        target_link_options(sketch_check PRIVATE -sENVIRONMENT=node -sNODERAWFS=1)
+    endif()
+
     file(GLOB LC_CHECKS CONFIGURE_DEPENDS "${LC_ROOT}/checks/*.cpp")
     foreach(src ${LC_CHECKS})
         get_filename_component(name "${src}" NAME_WE)
