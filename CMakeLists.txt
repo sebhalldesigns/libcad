@@ -53,7 +53,21 @@ if(LC_UNITY)
     endforeach()
 endif()
 
+# Sketch solver: pure C11, no kernel dependency (only libc/libm).
+add_library(lc_sketch STATIC "${LC_ROOT}/src/sketch/sketch.c" "${LC_ROOT}/src/sketch/solve.c")
+target_include_directories(lc_sketch PUBLIC "${LC_ROOT}/include" PRIVATE "${LC_ROOT}/src")
+target_compile_features(lc_sketch PUBLIC c_std_11)
+if(UNIX AND NOT EMSCRIPTEN)
+    target_link_libraries(lc_sketch PUBLIC m)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
+    add_executable(sketch_check "${LC_ROOT}/checks/sketch_check.c")
+    target_link_libraries(sketch_check PRIVATE lc_sketch)
+    if(EMSCRIPTEN)
+        target_link_options(sketch_check PRIVATE -sENVIRONMENT=node -sNODERAWFS=1)
+    endif()
+
     file(GLOB LC_CHECKS CONFIGURE_DEPENDS "${LC_ROOT}/checks/*.cpp")
     foreach(src ${LC_CHECKS})
         get_filename_component(name "${src}" NAME_WE)
